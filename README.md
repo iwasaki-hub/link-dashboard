@@ -1,5 +1,13 @@
 # React + TypeScript + Vite
 
+## 同じWi-Fiの端末から開く
+
+`npm run dev` で起動し、表示される `Network` のURL（例: `http://192.168.1.10:5173/`）を、同じWi-Fiに接続した端末のブラウザーで開いてください。起動中のPCはそのまま稼働させておきます。
+
+Windowsのファイアウォールで確認が表示された場合は、信頼できる自宅などのプライベートネットワークでNode.jsの通信を許可してください。接続できない場合は、Wi-Fiのゲストネットワークや端末間通信の制限も確認してください。
+
+`npm run preview` も同じようにLAN内からアクセスできます。
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
