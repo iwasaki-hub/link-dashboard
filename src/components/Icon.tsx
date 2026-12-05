@@ -18,6 +18,6 @@ const shapes: Record<string, ReactNode> = {
 }
 
 /** Decorative icons accompany visible text; no external requests or icon font needed. */
-export function Icon({ name, className = 'size-5' }: { name: string; className?: string }) {
-  return <svg aria-hidden="true" focusable="false" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{shapes[name] ?? shapes.external}</svg>
+export function Icon({ name, className = 'size-5 shrink-0' }: { name: string; className?: string }) {
+  return <svg aria-hidden="true" focusable="false" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{Object.hasOwn(shapes, name) ? shapes[name] : shapes.external}</svg>
 }

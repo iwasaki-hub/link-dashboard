@@ -1,6 +1,6 @@
-import type { LinkCategory } from '../types/link'
+import type { LinkCategory, LinkDraft } from '../types/link'
 
-export const categories: LinkCategory[] = [
+export const categories: (Omit<LinkCategory, 'links'> & { links: LinkDraft[] })[] = [
   {
     id: 'everyday', name: '毎日のツール', description: '考える、書く、整理する。',
     links: [

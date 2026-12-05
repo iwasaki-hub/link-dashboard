@@ -1,97 +1,70 @@
 # Link Dashboard
 
-カテゴリー別にWebサイトを一覧表示する、React・TypeScript・Tailwind CSSのパーソナルダッシュボードです。カードは新しいタブで開きます。
+React・TypeScript・Tailwind CSSで作ったパーソナルリンク集です。既存のカテゴリー別カードと配色を保ち、リンク・カテゴリーの管理に対応しています。
 
 ## 開発
 
+- `npm install`：依存関係のインストール
 - `npm run dev`：開発サーバー
 - `npm run lint`：ESLint
 - `npm run build`：型チェックと本番ビルド
+- `npm test`：保存処理・データ操作・URL安全性などの自動テスト
 
-サンプルリンクは `src/data/links.ts`、データ型は `src/types/link.ts`、表示は `src/components/` に分けています。将来の保存処理はデータ取得部分に追加できます。保存・登録・編集・削除機能は未実装です。
+## 操作
 
-リンク先は `src/utils/safeUrl.ts` でHTTP・HTTPSに限定し、認証情報を含むURLも拒否します。
+「＋ カテゴリーを追加」でカテゴリーを作り、「＋ リンクを追加」でサイト名・URL・カテゴリー・任意の説明文を登録します。カード右上の「⋯」から編集・削除ができます。編集フォームでカテゴリーを変更するとリンクが移動します。カテゴリーの編集・削除は見出し右側から行います。
 
-GitHub Pagesへのデプロイ設定は未実施です。リポジトリ配下で公開する際はViteの `base` 設定を確認してください。
+削除には確認ダイアログが表示されます。リンクのあるカテゴリーは削除できません。先にリンクを移動または削除してください。リンク数は自動更新されます。新規リンクには汎用SVGアイコンが表示されます。
+
+ダイアログはブラウザー標準の `dialog` を使います。Tabで操作、Escまたはキャンセルで閉じ、元の操作位置へフォーカスを戻します。削除後は追加ボタンへ戻ります。編集操作はリンク本体と分離しています。
+
+## 並び替え・カテゴリー間移動
+
+カード右上の6点ハンドルからドラッグするとカードを並び替えられます。他カテゴリーのカード上へドロップするとその位置に、カテゴリー内の余白へドロップすると末尾に移動します。空カテゴリーの枠内にもドロップできます。カテゴリー見出し横のハンドルではカテゴリー全体の表示順を変更できます。移動先はコーラル色の枠で示します。
+
+マウスはハンドルを6px動かすと開始し、タッチはハンドルを250ms長押しして開始します。スクロールの抑止はハンドルの範囲だけです。通常のカードクリック・編集・削除からはドラッグが開始されません。移動直後のクリックも抑止して誤った外部遷移を防ぎます。
+
+キーボードではハンドルにフォーカスし、SpaceまたはEnterで開始、矢印キーで移動、SpaceまたはEnterで確定、Escで中止します。Shift＋矢印キーで移動幅を大きくできます。ドラッグを使わず、カードの「⋯ → 移動・並び替え」でカテゴリーと表示位置を指定できます。カテゴリーの「並び替え」ボタンでも表示位置を選べます。
+
+`@dnd-kit/react` と `@dnd-kit/dom`（ともに0.5.3）を採用しています。React 18・19がpeerDependenciesの対象です。参考：[公式Quickstart](https://dndkit.com/react/quickstart/)、[公式センサー設定](https://dndkit.com/react/guides/sensors/)。DOMパッケージは開始条件・読み上げ・フィードバック設定に使用し、helpersや旧core/sortableパッケージは追加していません。
+
+`OrderingProvider` がドラッグを受け取り、`src/utils/dashboardOrder.ts` が保存処理に依存せず配列を更新します。移動中はデータ配列もLocalStorageも更新せず、ドロップ完了時に一度だけ既存の保存処理を呼びます。中止・範囲外・順序変更なしでは保存しません。保存失敗時は元の順序を維持します。ドロップ・キーボード移動のアニメーションを無効化して、動きを減らす設定にも配慮しています。表示順は保存済み配列の順序を使います。自動表示モードではこの配列を並び替えず、表示用のコピーだけをソートします。
+
+## 利用履歴・優先表示
+
+各リンクに `clickCount`（利用回数）、`lastAccessedAt`（最終利用日時、未使用はnull）、`createdAt`（登録日時）を保存します。日時はUTCのISO形式です。リンク本体の左クリック・Ctrl/Cmdクリック・Enter操作・中央クリックを記録し、同じネイティブイベントは一度だけ数えます。編集・削除・ドラッグ・右クリックメニューを開くだけの操作は数えません。ブラウザーの右クリックメニューから外部サイトを開いた事実は取得できないため記録対象外です。外部サイトの読み込み成功までを測る機能ではありません。
+
+上部の「よく使うサイト」は全カテゴリーの利用回数上位6件で、未使用リンクは除外します。カテゴリー内の表示を手動順・利用回数順・最近利用した順・登録日時順（新しい順）に切り替えられ、選択モードも保存します。同値では手動順を保ち、最近利用した順では未使用を末尾に表示します。カテゴリー自体の順序は手動順のままです。
+
+手動順のときだけドラッグと位置指定による並び替えを有効にします。自動表示で履歴が更新されても、保存済みの手動順は変更しません。編集フォームからのカテゴリー変更はどの表示モードでも利用できます。編集・移動時には登録日時と履歴を保持します。
+
+旧version 1は全データを検証後にversion 2へ移行します。既存のリンク・カテゴリー・ID・順序・空状態を保ち、利用回数0・最終利用null・表示モードmanualを設定します。過去の登録日時は不明なので移行時刻を登録日時の初期値にします。新規リンクは登録時刻を保存します。不正データは移行せず保護し、移行の保存に失敗した場合も元の保存データを残します。
+
+履歴はこのブラウザーのLocalStorageだけに保存し、外部サーバーへ送信しません。保存失敗時は通知しますが、サイトへの通常の遷移は妨げません。その操作の履歴は保存されません。
+## 保存の仕様
+
+ブラウザーのLocalStorageの `link-dashboard:data` に `{ version: 2, viewMode: "manual", categories: [...] }` を保存します。初回のみサンプルを複製して保存し、空配列も有効データとして扱うため、全件削除後にサンプルは再生成されません。
+
+追加・変更・削除は、保存成功後に画面へ反映します。容量超過・保存制限・他タブからの変更を検出した場合は通知し、操作を反映しません。フォームは閉じず、入力を保持します。ブラウザー設定や容量を確認して再試行してください。他タブで変更された場合は再読み込みが必要です。自動で他タブの画面に同期する機能はありません。
+
+JSON破損・未対応バージョン・データ形式やURLの不整合・読み取り拒否時は管理操作を停止し、元のデータを上書きしません。復旧する場合は、開発者ツールなどで元データをバックアップして修復し、再読み込みしてください。アプリにはデータを強制リセットする機能は設けていません。
+
+保存は端末・ブラウザー・オリジン（プロトコル、ホスト、ポート）ごとです。PCとスマートフォン、localhostとLANアドレス、HTTPとHTTPS、開発環境と公開環境では共有されません。ブラウザーデータを削除すると登録情報も失われます。クラウド保存・同期は未実装です。
+
+## 構成
+
+- `src/components/`：カード・カテゴリー・ダイアログ・入力フォーム
+- `src/hooks/useDashboard.ts`：状態と保存結果の管理
+- `src/storage/dashboardStorage.ts`：読み書き、スキーマ検証、競合検出
+- `src/types/link.ts`：リンクとカテゴリーの型
+- `src/utils/`：URL検証、ID生成、データ操作
+- `src/data/links.ts`：初回サンプルデータ
+- `tests/dashboard.test.mjs`：Node標準テスト（追加ライブラリなし）
+
+HTTP・HTTPS以外と認証情報を含むURLは、入力時と復元時に拒否します。外部リンクは `noopener noreferrer` 付きの新規タブで開き、ユーザー入力をHTMLとして描画しません。IDは暗号学的乱数で生成します。
 
 ## 同じWi-Fiの端末から開く
 
-`npm run dev` で起動し、表示される `Network` のURL（例: `http://192.168.1.10:5173/`）を、同じWi-Fiに接続した端末のブラウザーで開いてください。起動中のPCはそのまま稼働させておきます。
+`npm run dev` で起動し、表示される `Network` のURLを同じWi-Fi内の端末で開きます。PCは起動したままにしてください。Windowsファイアウォールの確認が出た場合は、信頼できるプライベートネットワークでNode.jsの通信を許可してください。ゲストネットワークや端末間通信の制限にも注意してください。`npm run preview` もLAN内から利用できます。
 
-Windowsのファイアウォールで確認が表示された場合は、信頼できる自宅などのプライベートネットワークでNode.jsの通信を許可してください。接続できない場合は、Wi-Fiのゲストネットワークや端末間通信の制限も確認してください。
-
-`npm run preview` も同じようにLAN内からアクセスできます。
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+GitHub Pagesへのデプロイは未実施です。リポジトリ配下で公開する際はViteの `base` 設定を確認してください。
