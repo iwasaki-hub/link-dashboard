@@ -1,4 +1,18 @@
-# React + TypeScript + Vite
+# Link Dashboard
+
+カテゴリー別にWebサイトを一覧表示する、React・TypeScript・Tailwind CSSのパーソナルダッシュボードです。カードは新しいタブで開きます。
+
+## 開発
+
+- `npm run dev`：開発サーバー
+- `npm run lint`：ESLint
+- `npm run build`：型チェックと本番ビルド
+
+サンプルリンクは `src/data/links.ts`、データ型は `src/types/link.ts`、表示は `src/components/` に分けています。将来の保存処理はデータ取得部分に追加できます。保存・登録・編集・削除機能は未実装です。
+
+リンク先は `src/utils/safeUrl.ts` でHTTP・HTTPSに限定し、認証情報を含むURLも拒否します。
+
+GitHub Pagesへのデプロイ設定は未実施です。リポジトリ配下で公開する際はViteの `base` 設定を確認してください。
 
 ## 同じWi-Fiの端末から開く
 
