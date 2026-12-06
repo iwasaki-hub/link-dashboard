@@ -12,7 +12,8 @@ import { FrequentLinks } from './components/FrequentLinks'
 import { LinkGrid } from './components/LinkGrid'
 import { DraggableLink } from './components/DraggableLink'
 import { EmptyState } from './components/EmptyState'
-import { useDashboard } from './hooks/useDashboard'
+import { useWorkspace } from './hooks/useWorkspace'
+import { AccountButton, AccountDialog } from './components/AccountPanel'
 import { subscribeLayoutChange, useDesktopLayout } from './hooks/useDesktopLayout'
 import type { DashboardLink, LinkCategory } from './types/link'
 import { upsertLink, removeLink, upsertCategory, removeCategory } from './utils/dashboardActions'
@@ -24,16 +25,22 @@ import type { NavigationView } from './utils/dashboardView'
 type Editor = { type: 'link'; link?: DashboardLink; categoryId?: string } | { type: 'category'; category?: LinkCategory } | { type: 'delete-link'; link: DashboardLink } | { type: 'delete-category'; category: LinkCategory } | { type: 'move'; item: MoveItem }
 
 function App() {
-  const { data, commit, blocked, error, notice, onAccess } = useDashboard()
+  const workspace = useWorkspace()
+  const { data, commit, blocked, busy, error, notice, onAccess } = workspace
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [dismissedMigrationFor, setDismissedMigrationFor] = useState('')
   const desktop = useDesktopLayout()
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   useEffect(() => subscribeLayoutChange(() => setDrawerOpen(false)), [])
   const [selection, setSelection] = useState<NavigationView>({ kind: 'all' })
   const [query, setQuery] = useState('')
-  const [editor, setEditor] = useState<Editor | null>(null)
+  const scope = `${workspace.auth.user?.id ?? 'local'}:${workspace.auth.scopeVersion}`
+  const [editing, setEditing] = useState<{ scope: string; value: Editor } | null>(null)
+  const editor = editing?.scope === scope ? editing.value : null
+  const setEditor = (value: Editor | null) => setEditing(value ? { scope, value } : null)
   const close = () => setEditor(null)
-  const active = resolveView(data, selection)
+  const active = resolveView(data, workspace.selectedView ?? selection)
   const category = active.kind === 'category' ? data.categories.find(item => item.id === active.id) : undefined
   const title = category?.name ?? (active.kind === 'frequent' ? 'よく使うサイト' : active.kind === 'recent' ? '最近利用したサイト' : 'すべてのリンク')
   const description = category?.description || (active.kind === 'frequent' ? 'いつものサイトへ、もっとスムーズに。' : active.kind === 'recent' ? '前回の続きは、ここから。' : 'よく使うサイトを、ひとつの場所に。')
@@ -46,12 +53,12 @@ function App() {
   const dragDisabled = blocked || data.viewMode !== 'manual' || Boolean(query.trim()) || special || editor !== null
   const openEditor = (value: Editor) => { setDrawerOpen(false); setEditor(value) }
   function selectView(view: NavigationView) {
-    setSelection(view)
+    setSelection(view); void workspace.saveView(view)
     setQuery('')
     setDrawerOpen(false)
     if (!desktop) requestAnimationFrame(() => document.getElementById('main')?.focus())
   }
-  const sidebar = (rail: boolean) => <Sidebar categories={data.categories} active={active} collapsed={rail} disabled={blocked || editor !== null} dragDisabled={dragDisabled} onSelect={selectView} onAddCategory={() => openEditor({ type: 'category' })} onEditCategory={category => openEditor({ type: 'category', category })} onDeleteCategory={category => openEditor({ type: 'delete-category', category })} onMoveCategory={category => openEditor({ type: 'move', item: { kind: 'category', id: category.id } })} frequentCount={frequent.length} recentCount={recentCount} />
+  const sidebar = (rail: boolean) => <Sidebar categories={data.categories} active={active} collapsed={rail} disabled={blocked || editor !== null} dragDisabled={dragDisabled} onSelect={selectView} onAddCategory={() => openEditor({ type: 'category' })} onEditCategory={category => openEditor({ type: 'category', category })} onDeleteCategory={category => openEditor({ type: 'delete-category', category })} onMoveCategory={category => openEditor({ type: 'move', item: { kind: 'category', id: category.id } })} frequentCount={frequent.length} recentCount={recentCount} account={<AccountButton workspace={workspace} collapsed={rail} onOpen={() => { setDrawerOpen(false); setAccountOpen(true) }} />} />
 
   return <>
     <a href="#main" className="sr-only rounded-control bg-canvas p-4 focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50">メインコンテンツへ移動</a>
@@ -61,6 +68,7 @@ function App() {
         <main id="main" tabIndex={-1} className="mx-auto min-w-0 max-w-7xl px-5 py-8 outline-none sm:px-8 sm:py-10 xl:px-12">
           {error && <p role="alert" className="mb-6 rounded-card border border-danger-line bg-danger-soft p-4 text-sm leading-6 text-danger">{error}</p>}
           <p role="status" className="sr-only">{notice}</p>
+          {workspace.signedIn && !workspace.cloud.state.snapshot?.initialized && <p className="mb-6 text-sm leading-7 text-muted">クラウドを確認しています。初回はアカウント欄から移行方法を選択してください。<button className="action-button ml-2" onClick={() => setAccountOpen(true)}>アカウントを開く</button></p>}
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
             <div className="min-w-0 [overflow-wrap:anywhere]"><p className="mb-2 text-xs font-semibold tracking-widest text-brand">YOUR PERSONAL SPACE</p><h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{title}</h1><p className="mt-3 text-sm leading-7 text-muted">{description}</p></div>
             <span role="status" className="rounded-full bg-sidebar px-4 py-2 text-xs text-muted">{resultCount} リンク{query.trim() ? ' が一致' : ''}</span>
@@ -77,12 +85,15 @@ function App() {
       </AppLayout>
       {!desktop && drawerOpen && <Dialog title="ワークスペース" variant="drawer" onClose={() => setDrawerOpen(false)}>{sidebar(false)}</Dialog>}
     </OrderingProvider>
+    {(accountOpen || (workspace.signedIn && workspace.cloud.state.snapshot && !workspace.cloud.state.snapshot.initialized && dismissedMigrationFor !== workspace.auth.user?.id)) && <AccountDialog key={workspace.auth.user?.id ?? 'guest'} workspace={workspace} onClose={() => { setAccountOpen(false); setDismissedMigrationFor(workspace.auth.user?.id ?? '') }} />}
     {editor && <Dialog title={editor.type === 'move' ? '移動・並び替え' : editor.type === 'link' ? (editor.link ? 'リンクを編集' : 'リンクを追加') : editor.type === 'category' ? (editor.category ? 'カテゴリーを編集' : 'カテゴリーを追加') : '削除の確認'} onClose={close}>
       {error && <p role="alert" className="mb-4 text-sm leading-6 text-danger">{error}</p>}
-      {editor.type === 'move' && <MoveForm item={editor.item} data={data} onCancel={close} onSave={next => { if (next === data || commit(next)) close() }} />}
-      {editor.type === 'link' && <LinkForm categories={data.categories} link={editor.link} categoryId={editor.categoryId} onCancel={close} onSave={(link, categoryId) => { const success = commit(current => upsertLink(current, link, categoryId)); if (success) close(); return success }} />}
-      {editor.type === 'category' && <CategoryForm category={editor.category} onCancel={close} onSave={category => { if (commit(current => upsertCategory(current, category))) close() }} />}
-      {(editor.type === 'delete-link' || editor.type === 'delete-category') && <div><p className="mb-6 break-words leading-7">「{editor.type === 'delete-link' ? editor.link.name : editor.category.name}」を削除しますか？ この操作は元に戻せません。</p><div className="flex flex-wrap justify-end gap-2"><button autoFocus className="action-button" onClick={close}>キャンセル</button><button className="primary-button" onClick={() => { const next = editor.type === 'delete-link' ? removeLink(data, editor.link.id) : removeCategory(data, editor.category.id); if (commit(next)) close() }}>削除する</button></div></div>}
+      <fieldset disabled={busy} className="min-w-0">
+      {editor.type === 'move' && <MoveForm item={editor.item} data={data} onCancel={close} onSave={async next => { if (next === data || await commit(next)) close() }} />}
+      {editor.type === 'link' && <LinkForm categories={data.categories} link={editor.link} categoryId={editor.categoryId} onCancel={close} onSave={async (link, categoryId) => { const success = await commit(current => upsertLink(current, link, categoryId)); if (success) close(); return success }} />}
+      {editor.type === 'category' && <CategoryForm category={editor.category} onCancel={close} onSave={async category => { if (await commit(current => upsertCategory(current, category))) close() }} />}
+      {(editor.type === 'delete-link' || editor.type === 'delete-category') && <div><p className="mb-6 break-words leading-7">「{editor.type === 'delete-link' ? editor.link.name : editor.category.name}」を削除しますか？ この操作は元に戻せません。</p><div className="flex flex-wrap justify-end gap-2"><button autoFocus className="action-button" onClick={close}>キャンセル</button><button className="primary-button" onClick={async () => { const next = editor.type === 'delete-link' ? removeLink(data, editor.link.id) : removeCategory(data, editor.category.id); if (await commit(next)) close() }}>削除する</button></div></div>}
+      </fieldset>
     </Dialog>}
   </>
 }

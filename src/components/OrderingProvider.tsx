@@ -25,20 +25,20 @@ const sensors = [PointerSensor.configure({ activationConstraints: event => event
   : [new PointerActivationConstraints.Distance({ value: 6 })] }), KeyboardSensor]
 const feedback = Feedback.configure({ feedback: 'clone', dropAnimation: null, keyboardTransition: null })
 
-export function OrderingProvider({ data, disabled, onSave, children }: { data: DashboardData; disabled: boolean; onSave: (data: DashboardData) => boolean; children: ReactNode }) {
+export function OrderingProvider({ data, disabled, onSave, children }: { data: DashboardData; disabled: boolean; onSave: (data: DashboardData) => boolean | Promise<boolean>; children: ReactNode }) {
   const snapshot = useRef(data)
   const suppressClick = useRef(false)
   const dragging = useRef(false)
   return <DragDropProvider sensors={sensors} plugins={defaults => [...defaults.filter(plugin => plugin !== Feedback && plugin !== Accessibility), feedback, JapaneseAccessibility]}
     onBeforeDragStart={event => { if (disabled || data.viewMode !== 'manual') event.preventDefault() }}
     onDragStart={() => { snapshot.current = data; suppressClick.current = true; dragging.current = true }}
-    onDragEnd={event => {
+    onDragEnd={async event => {
       dragging.current = false
       if (event.canceled || disabled || snapshot.current !== data) return
       const { source, target } = event.operation
       if (!source || !target) return
       const next = applyDrop(data, source.data as DragSource, target.data as DropTarget)
-      if (next !== data) onSave(next)
+      if (next !== data) await onSave(next)
       requestAnimationFrame(() => {
         const handle = document.querySelector<HTMLButtonElement>(`[data-move-handle="${CSS.escape(String(source.id))}"]`)
         // Moving out of the selected category unmounts the original card.

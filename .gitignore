@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local credentials and generated Supabase state
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
