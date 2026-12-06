@@ -39,7 +39,11 @@ export function OrderingProvider({ data, disabled, onSave, children }: { data: D
       if (!source || !target) return
       const next = applyDrop(data, source.data as DragSource, target.data as DropTarget)
       if (next !== data) onSave(next)
-      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-move-handle="${CSS.escape(String(source.id))}"]`)?.focus({ preventScroll: true }))
+      requestAnimationFrame(() => {
+        const handle = document.querySelector<HTMLButtonElement>(`[data-move-handle="${CSS.escape(String(source.id))}"]`)
+        // Moving out of the selected category unmounts the original card.
+        ;(handle ?? document.getElementById('main'))?.focus({ preventScroll: true })
+      })
     }}>
     <div onPointerDownCapture={() => { suppressClick.current = false }} onKeyDownCapture={() => { if (!dragging.current) suppressClick.current = false }} onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false } }}>{children}</div>
   </DragDropProvider>

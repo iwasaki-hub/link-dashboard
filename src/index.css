@@ -1,30 +1,106 @@
 @import "tailwindcss";
 
+@theme static {
+  --color-brand: #c52b4b;
+  --color-brand-strong: #a92340;
+  --color-brand-soft: #fff0f3;
+  --color-canvas: #ffffff;
+  --color-sidebar: #f7f7f5;
+  --color-surface: #f4f3f1;
+  --color-selected: #ebe9e6;
+  --color-ink: #292524;
+  --color-muted: #625e59;
+  --color-line: #e7e5e4;
+  --color-control-border: #8d8780;
+  --color-danger: #991b1b;
+  --color-danger-soft: #fef2f2;
+  --color-danger-line: #fecaca;
+  --color-focus: #292524;
+  --color-cover-neutral: #f1eee8;
+  --color-cover-neutral-ink: #524b40;
+  --color-cover-rose: #fce9e4;
+  --color-cover-rose-ink: #a53f35;
+  --color-cover-blue: #e6edf8;
+  --color-cover-blue-ink: #365f94;
+  --color-cover-violet: #eae8f0;
+  --color-cover-violet-ink: #51456e;
+  --color-cover-green: #e4efeb;
+  --color-cover-green-ink: #346653;
+  --color-cover-cyan: #e1f0f4;
+  --color-cover-cyan-ink: #276a7b;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --spacing: 0.25rem;
+  --spacing-sidebar: 16.5rem;
+  --spacing-sidebar-rail: 4.75rem;
+  --radius-control: 0.5rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.25rem;
+  --shadow-soft: 0 2px 8px rgb(41 37 36 / 0.05);
+  --shadow-dialog: 0 16px 64px rgb(41 37 36 / 0.16);
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+}
+
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
-  color: #292524;
-  background: #ffffff;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-canvas);
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  --focus-width: 2px;
+  --focus-offset: 3px;
 }
 body { margin: 0; min-width: 0; }
 
 @layer components {
   .action-button {
-    @apply inline-flex min-h-11 items-center justify-center rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-canvas px-4 py-2 text-sm font-medium text-muted hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50;
   }
   .primary-button {
-    @apply inline-flex min-h-11 items-center justify-center rounded-full bg-[#c52b4b] px-5 py-2 text-sm font-semibold text-white hover:bg-[#a92340] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50;
   }
   .form-input {
-    @apply mt-2 block w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-3 text-base;
+    @apply mt-2 block w-full min-w-0 rounded-control border border-control-border bg-canvas px-3 py-3 text-base;
   }
+  .icon-button {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-control text-muted hover:bg-selected disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .nav-button {
+    @apply flex min-h-11 w-full min-w-0 items-center gap-3 rounded-control px-3 py-2 text-left text-sm font-medium text-muted hover:bg-selected;
+  }
+  .nav-button[aria-current="page"] { @apply bg-selected font-semibold text-ink; }
+  .section-title { @apply text-xl font-semibold tracking-tight text-ink; }
+  .link-grid { @apply grid min-w-0 grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4; }
+  .empty-state { @apply rounded-card border border-dashed border-line bg-sidebar p-6 text-sm leading-7 text-muted; }
+  .card-shell { @apply block h-full min-w-0 rounded-card border border-line/70 bg-canvas text-left hover:border-line hover:shadow-soft; }
+  .card-body { @apply p-5; }
+  .dialog-panel { @apply m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-panel border border-line bg-canvas p-5 text-ink shadow-dialog sm:p-7; }
+  .drawer-panel { @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-[min(20rem,calc(100%_-_2rem))] max-w-none overflow-y-auto border-0 bg-sidebar p-4 text-ink shadow-dialog; }
 }
 
-button, summary, input, select, textarea { outline-offset: 3px; }
-button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #292524; }
-dialog label { font-size: 0.875rem; font-weight: 500; }
+:where(a, button, summary, input, select, textarea):focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+dialog::backdrop { background: rgb(41 37 36 / 0.35); }
+dialog label { font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
 summary::-webkit-details-marker { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}

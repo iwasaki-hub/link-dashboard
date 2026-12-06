@@ -11,6 +11,12 @@ const { upsertLink, removeLink, upsertCategory, removeCategory } = await server.
 const { getSafeExternalUrl } = await server.ssrLoadModule('/src/utils/safeUrl.ts')
 const { createId } = await server.ssrLoadModule('/src/utils/createId.ts')
 const { LinkCard } = await server.ssrLoadModule('/src/components/LinkCard.tsx')
+const { resolveView, visibleCategories, viewLinks, matchesQuery } = await server.ssrLoadModule('/src/utils/dashboardView.ts')
+const { SidebarNavigation } = await server.ssrLoadModule('/src/components/SidebarNavigation.tsx')
+const { Header } = await server.ssrLoadModule('/src/components/Header.tsx')
+const { AppLayout } = await server.ssrLoadModule('/src/components/AppLayout.tsx')
+const { Dialog } = await server.ssrLoadModule('/src/components/Dialog.tsx')
+const { readFileSync } = await import('node:fs')
 const { moveLink, moveCategory, applyDrop, acceptsMoveTarget } = await server.ssrLoadModule('/src/utils/dashboardOrder.ts')
 const { recordAccess, sortLinks, getFrequentLinks, shouldRecordActivation, claimAccessEvent } = await server.ssrLoadModule('/src/utils/linkUsage.ts')
 const memory = (initial = null) => {
@@ -311,4 +317,88 @@ test('dnd-kit rejects self drop targets and accepts other cards and categories',
   assert.equal(categoryTarget.accepts(card), false)
   assert.equal(emptyTarget.accepts(card), true)
   assert.equal(emptyTarget.accepts(category), false)
+})
+
+test('sidebar views and search preserve data, metadata and original manual order', () => {
+  const storage = memory()
+  let { data } = loadDashboard(storage)
+  data = recordAccess(data, data.categories[0].links[0].id, '2026-12-01T00:00:00.000Z')
+  data = recordAccess(data, data.categories[1].links[0].id, '2026-12-02T00:00:00.000Z')
+  saveDashboard(storage, data, null)
+  const before = JSON.stringify(data)
+  const raw = storage.getItem(STORAGE_KEY)
+  const selected = { kind: 'category', id: data.categories[1].id }
+  assert.equal(visibleCategories(data, selected, '').length, 1)
+  assert.equal(visibleCategories(data, selected, '')[0].id, data.categories[1].id)
+  assert.equal(visibleCategories(data, { kind: 'all' }, '').length, 3)
+  assert.equal(visibleCategories(data, { kind: 'all' }, 'ＧＩＴＨＵＢ')[0].links[0].name, 'GitHub')
+  assert.equal(visibleCategories(data, { kind: 'all' }, 'not-a-real-site-xyz').length, 0)
+  assert.ok(matchesQuery(data.categories[0].links[0], ' notion '))
+  assert.equal(viewLinks(data, 'recent', '')[0].id, data.categories[1].links[0].id)
+  assert.equal(viewLinks(data, 'frequent', '').length, 2)
+  assert.equal(viewLinks(data, 'recent', 'NOTION')[0].name, 'Notion')
+  assert.deepEqual(resolveView(data, { kind: 'category', id: 'removed' }), { kind: 'all' })
+  assert.deepEqual(resolveView(data, selected), selected)
+  assert.equal(JSON.stringify(data), before)
+  assert.equal(storage.getItem(STORAGE_KEY), raw)
+  assert.deepEqual(loadDashboard(storage).data, data)
+})
+
+test('sidebar selection exposes one current item and labels survive collapse', () => {
+  const props = { active: { kind: 'recent' }, onSelect: () => {}, total: 9, frequent: 2, recent: 3 }
+  for (const collapsed of [false, true]) {
+    const html = renderToStaticMarkup(createElement(SidebarNavigation, { ...props, collapsed }))
+    assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1)
+    assert.ok(html.includes('aria-label="最近利用したサイト、3件"'))
+    assert.ok(html.includes('aria-disabled="true"'))
+    assert.ok(html.includes('お気に入り、未実装'))
+  }
+})
+
+test('layout, header and drawer expose accessible controls without external assets', () => {
+  const callbacks = { onToggle: () => {}, onQuery: () => {}, onAdd: () => {} }
+  for (const collapsed of [false, true]) {
+    const html = renderToStaticMarkup(createElement(AppLayout, { sidebar: 'nav', collapsed }, 'main'))
+    assert.ok(html.includes('id="workspace-navigation"'))
+    assert.ok(html.includes(collapsed ? 'lg:pl-sidebar-rail' : 'lg:pl-sidebar'))
+  }
+  const mobile = renderToStaticMarkup(createElement(Header, { ...callbacks, title: 'すべてのリンク', desktop: false, collapsed: false, drawerOpen: true, query: '', disabled: false, canAdd: true }))
+  assert.ok(mobile.includes('aria-controls="workspace-navigation"'))
+  assert.ok(mobile.includes('aria-expanded="true"'))
+  assert.ok(mobile.includes('role="search"'))
+  assert.ok(mobile.includes('for="link-search"'))
+  const drawer = renderToStaticMarkup(createElement(Dialog, { title: 'ワークスペース', variant: 'drawer', onClose: () => {} }, 'navigation'))
+  assert.ok(drawer.includes('drawer-panel'))
+  assert.ok(drawer.includes('aria-labelledby='))
+  assert.ok(drawer.includes('id="workspace-navigation"'))
+  assert.ok(!mobile.includes('<img'))
+})
+
+test('sidebar drag IDs persist entity identity and category index through filtered views', () => {
+  const { data } = loadDashboard(memory())
+  const source = data.categories[0]
+  const target = data.categories[2]
+  const moved = applyDrop(data, { kind: 'category', entityId: source.id, label: source.name }, { kind: 'category', entityId: target.id, categoryId: target.id, index: 2, label: target.name })
+  assert.equal(moved.categories[2].id, source.id)
+  const selected = visibleCategories(moved, { kind: 'category', id: source.id }, '')[0]
+  assert.equal(moved.categories.findIndex(category => category.id === selected.id), 2)
+  const card = source.links[0]
+  const transferred = applyDrop(data, { kind: 'link', entityId: card.id, label: card.name }, { kind: 'zone', entityId: target.id, categoryId: target.id, index: target.links.length, label: target.name })
+  assert.equal(transferred.categories[2].links.at(-1).id, card.id)
+  assert.equal(transferred.categories[2].links.at(-1).createdAt, card.createdAt)
+})
+
+test('design tokens meet core contrast targets and retain reduced-motion support', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+  const token = name => css.match(new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6})`))[1]
+  const luminance = color => {
+    const rgb = [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722
+  }
+  const ratio = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05)
+  for (const text of ['ink', 'muted', 'brand']) for (const background of ['canvas', 'sidebar']) assert.ok(ratio(token(text), token(background)) >= 4.5, `${text}/${background}`)
+  assert.ok(ratio(token('brand'), '#ffffff') >= 4.5)
+  assert.ok(ratio(token('control-border'), token('canvas')) >= 3)
+  assert.ok(ratio(token('focus'), token('sidebar')) >= 3)
+  assert.ok(css.includes('prefers-reduced-motion: reduce'))
 })

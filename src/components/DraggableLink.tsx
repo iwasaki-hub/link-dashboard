@@ -12,7 +12,7 @@ export function DraggableLink({ link, categoryId, index, disabled, dragDisabled,
   const accept = useCallback((source: { id: string | number; type: unknown }) => acceptsMoveTarget(source, id, 'link'), [id])
   const { ref: dropRef, isDropTarget } = useDroppable({ id, accept, disabled: dragDisabled, collisionPriority: 10, data: { kind: 'link', entityId: link.id, categoryId, index, label: `${link.name}の位置` } })
   const setRef = useCallback((element: HTMLLIElement | null) => { dragRef(element); dropRef(element) }, [dragRef, dropRef])
-  return <li ref={setRef} className={`relative min-w-0 rounded-2xl ${isDropTarget ? 'outline-2 outline-offset-4 outline-[#c52b4b]' : ''} ${isDragSource ? 'opacity-50' : ''}`}>
+  return <li ref={setRef} className={`relative min-w-0 rounded-card ${isDropTarget ? 'outline-2 outline-offset-4 outline-brand' : ''} ${isDragSource ? 'opacity-50' : ''}`}>
     <LinkCard link={link} onAccess={onAccess} />
     <DragHandle handleRef={handleRef} handleId={id} label={link.name} disabled={dragDisabled} className="absolute top-16 right-3 z-10" />
     <CardActions name={link.name} disabled={disabled} moveDisabled={dragDisabled} onEdit={onEdit} onDelete={onDelete} onMove={onMove} />
