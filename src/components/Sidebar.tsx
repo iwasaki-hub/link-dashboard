@@ -4,11 +4,12 @@ import type { NavigationView } from '../utils/dashboardView'
 import { SidebarNavigation } from './SidebarNavigation'
 import { CategoryNavigation } from './CategoryNavigation'
 import { Icon } from './Icon'
+import { SiteLink } from '../pages/SiteLink'
 
 export function Sidebar({ categories, active, collapsed, disabled, dragDisabled, onSelect, onAddCategory, onEditCategory, onDeleteCategory, onMoveCategory, frequentCount, recentCount, account }: { categories: LinkCategory[]; active: NavigationView; collapsed: boolean; disabled: boolean; dragDisabled: boolean; onSelect: (view: NavigationView) => void; onAddCategory: () => void; onEditCategory: (category: LinkCategory) => void; onDeleteCategory: (category: LinkCategory) => void; onMoveCategory: (category: LinkCategory) => void; frequentCount: number; recentCount: number; account?: ReactNode }) {
   const total = categories.reduce((sum, category) => sum + category.links.length, 0)
   return <div className="flex h-full min-h-0 flex-col">
-    <div className={`flex min-h-20 items-center gap-3 px-4 ${collapsed ? 'justify-center' : ''}`}><span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><Icon name="dashboard" /></span>{!collapsed && <div><p className="text-sm font-bold tracking-tight text-ink">Link Dashboard</p><p className="mt-0.5 text-xs text-muted">Personal workspace</p></div>}</div>
+    <SiteLink href="/" aria-label="Link Dashboard ホーム" className={`flex min-h-20 items-center gap-3 px-4 ${collapsed ? 'justify-center' : ''}`}><span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"><Icon name="dashboard" /></span>{!collapsed && <span><span className="block text-sm font-bold tracking-tight text-ink">Link Dashboard</span><span className="mt-0.5 block text-xs text-muted">Personal workspace</span></span>}</SiteLink>
     <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
       <SidebarNavigation active={active} onSelect={onSelect} collapsed={collapsed} total={total} frequent={frequentCount} recent={recentCount} />
       <div className="mt-8 mb-2 flex min-h-8 items-center justify-between px-2"><h2 className={collapsed ? 'sr-only' : 'text-xs font-semibold tracking-wide text-muted'}>カテゴリー</h2>{!collapsed && <button id="add-category" className="icon-button h-8 w-8" disabled={disabled} aria-label="カテゴリーを追加" onClick={onAddCategory}><Icon name="plus" className="size-4" /></button>}</div>

@@ -21,11 +21,13 @@ import { getFrequentLinks } from './utils/linkUsage'
 import { isViewMode } from './storage/dashboardStorage'
 import { resolveView, visibleCategories, viewLinks } from './utils/dashboardView'
 import type { NavigationView } from './utils/dashboardView'
+import type { useAuth } from './auth/useAuth'
+import { navigate } from './pages/navigation'
 
 type Editor = { type: 'link'; link?: DashboardLink; categoryId?: string } | { type: 'category'; category?: LinkCategory } | { type: 'delete-link'; link: DashboardLink } | { type: 'delete-category'; category: LinkCategory } | { type: 'move'; item: MoveItem }
 
-function App() {
-  const workspace = useWorkspace()
+function App({ auth }: { auth: ReturnType<typeof useAuth> }) {
+  const workspace = useWorkspace(auth)
   const { data, commit, blocked, busy, error, notice, onAccess } = workspace
   const [accountOpen, setAccountOpen] = useState(false)
   const [dismissedMigrationFor, setDismissedMigrationFor] = useState('')
@@ -58,7 +60,7 @@ function App() {
     setDrawerOpen(false)
     if (!desktop) requestAnimationFrame(() => document.getElementById('main')?.focus())
   }
-  const sidebar = (rail: boolean) => <Sidebar categories={data.categories} active={active} collapsed={rail} disabled={blocked || editor !== null} dragDisabled={dragDisabled} onSelect={selectView} onAddCategory={() => openEditor({ type: 'category' })} onEditCategory={category => openEditor({ type: 'category', category })} onDeleteCategory={category => openEditor({ type: 'delete-category', category })} onMoveCategory={category => openEditor({ type: 'move', item: { kind: 'category', id: category.id } })} frequentCount={frequent.length} recentCount={recentCount} account={<AccountButton workspace={workspace} collapsed={rail} onOpen={() => { setDrawerOpen(false); setAccountOpen(true) }} />} />
+  const sidebar = (rail: boolean) => <Sidebar categories={data.categories} active={active} collapsed={rail} disabled={blocked || editor !== null} dragDisabled={dragDisabled} onSelect={selectView} onAddCategory={() => openEditor({ type: 'category' })} onEditCategory={category => openEditor({ type: 'category', category })} onDeleteCategory={category => openEditor({ type: 'delete-category', category })} onMoveCategory={category => openEditor({ type: 'move', item: { kind: 'category', id: category.id } })} frequentCount={frequent.length} recentCount={recentCount} account={<AccountButton workspace={workspace} collapsed={rail} onOpen={() => { setDrawerOpen(false); if (!workspace.signedIn) navigate('/login'); else setAccountOpen(true) }} />} />
 
   return <>
     <a href="#main" className="sr-only rounded-control bg-canvas p-4 focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50">メインコンテンツへ移動</a>

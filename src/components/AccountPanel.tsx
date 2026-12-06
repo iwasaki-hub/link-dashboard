@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { useWorkspace } from '../hooks/useWorkspace'
 import { Dialog } from './Dialog'
+import { PasswordLoginForm } from './PasswordLoginForm'
 
 type Workspace = ReturnType<typeof useWorkspace>
 export function AccountButton({ workspace, collapsed, onOpen }: { workspace: Workspace; collapsed: boolean; onOpen: () => void }) {
@@ -18,8 +19,6 @@ function backup(workspace: Workspace) {
 
 export function AccountDialog({ workspace, onClose }: { workspace: Workspace; onClose: () => void }) {
   const { auth, cloud } = workspace
-  const [email, setEmail] = useState('')
-  const [passwordVisible, setPasswordVisible] = useState(false)
   const [message, setMessage] = useState('')
   const [backedUp, setBackedUp] = useState(false)
   const busy = auth.busy || cloud.state.busy
@@ -27,20 +26,7 @@ export function AccountDialog({ workspace, onClose }: { workspace: Workspace; on
   return <Dialog title="アカウントと同期" onClose={onClose}>
     {(auth.error || cloud.state.error) && <p role="alert" className="mb-4 text-sm text-danger">{auth.error || cloud.state.error}</p>}
     <p role="status" className="mb-4 text-sm text-muted">{message}</p>
-    {!auth.configured ? <p className="text-sm leading-7 text-muted">クラウド接続はまだ設定されていません。現在の端末内データはそのまま利用できます。</p> : !auth.user ? <form className="space-y-4" onSubmit={async event => {
-      event.preventDefault()
-      if (busy || auth.loading) return
-      const input = event.currentTarget.elements.namedItem('password') as HTMLInputElement
-      const password = input.value
-      input.value = ''
-      setPasswordVisible(false)
-      if (await auth.signIn(email, password)) setMessage('ログインしました。クラウドを確認しています。')
-    }}>
-      <p className="text-sm leading-7 text-muted">管理者が登録したアカウントでログインします。端末内データは確認なしにアップロードしません。</p>
-      <div><label htmlFor="auth-email">メールアドレス</label><input autoFocus id="auth-email" type="email" required value={email} disabled={busy || auth.loading} onChange={event => setEmail(event.target.value)} className="form-input" autoComplete="username" /></div>
-      <div><label htmlFor="auth-password">パスワード</label><input id="auth-password" name="password" type={passwordVisible ? 'text' : 'password'} required disabled={busy || auth.loading} className="form-input" autoComplete="current-password" autoCapitalize="none" spellCheck={false} /><button type="button" className="action-button mt-2" aria-controls="auth-password" aria-pressed={passwordVisible} disabled={busy || auth.loading} onClick={() => setPasswordVisible(value => !value)}>{passwordVisible ? 'パスワードを非表示' : 'パスワードを表示'}</button></div>
-      <button disabled={busy || auth.loading} className="primary-button" type="submit">{busy ? '処理中…' : 'ログイン'}</button>
-    </form> : <div className="space-y-4">
+    {!auth.configured ? <p className="text-sm leading-7 text-muted">クラウド接続はまだ設定されていません。現在の端末内データはそのまま利用できます。</p> : !auth.user ? <PasswordLoginForm auth={auth} onSuccess={() => setMessage('ログインしました。クラウドを確認しています。')} /> : <div className="space-y-4">
       <p className="break-all text-sm font-medium">{auth.user.email}</p>
       {!snapshot ? <p className="text-sm text-muted">クラウドの取得が完了するまで編集はできません。</p> : !snapshot.initialized ? <>
         <h3 className="font-semibold">端末内データを移行しますか？</h3><p className="text-sm leading-7 text-muted">クラウドは未作成です。先にJSONバックアップを取得してください。移行成功後も端末内データは削除しません。</p>
