@@ -4,14 +4,14 @@
 
 ブランチ：`feature/supabase-auth-sync`。最新origin/mainとの差分なしを確認して作成しました。
 
-既存プロジェクト `link-dashboard` / `pzwpasmildzayttzjkfv` / 東京を継続使用します。Supabaseへの実データ照会・マイグレーション適用・認証設定変更、Vercel環境変数変更は未実施です。最終レビュー後のfeatureブランチへのコミット・Push・main宛PR作成は承認済みです。mainへのマージと本番適用は別途承認を待ちます。
+既存プロジェクト `link-dashboard` / `pzwpasmildzayttzjkfv` / 東京を継続使用します。本番SQLはユーザーにより適用済みです。今回の認証変更ではDB構造・SQL・適用履歴を変更しません。認証設定変更、Vercel環境変数変更は未実施です。最終レビュー後のfeatureブランチへのコミット・Push・main宛PR作成は承認済みです。mainへのマージと本番適用は別途承認を待ちます。
 
-決定した方式：メールOTP、招待済みの本人・指定ユーザーのみ。公開サインアップを許可しません。`shouldCreateUser: false` はクライアントでの自動登録を抑止するだけで、Authサーバー側の公開登録停止の代わりにはなりません。本番のAuth設定を確認・承認するまでは招待制が有効になったとは扱わないでください。
+現在の方式：メールアドレスとパスワードによる `signInWithPassword()`。一般ユーザーの新規登録は実装しません。管理者がSupabase管理画面から登録します。開発段階はConfirm email = OFFの方針ですが、設定変更は承認後に行います。公開サインアップ停止はAuthサーバー側でも必要です。
 
 ## 実装構成
 
 - `src/cloud/supabaseClient.ts`：SDKの単一生成・公開環境変数検証。設定されるまでSDK本体は読み込まない。
-- `src/auth/`：OTP送信・検証、セッション復元と監視、この端末からのログアウト。
+- `src/auth/`：パスワードログイン、セッション復元と監視、この端末からのログアウト。
 - `src/cloud/repository.ts`：3つのRPCに集約。各呼び出しを確認済みユーザーのアクセストークンへ固定し、別アカウントのセッションへ取り違えない。
 - `src/cloud/CloudWorkspace.ts`：読み書きの直列化、保存確定・未確定の区別、競合・再試行。
 - `src/hooks/useCloudDashboard.ts`：ユーザー別の状態と接続監視。
@@ -30,11 +30,11 @@
 
 フロントエンドへ渡す値は公開されます。service_role、Secretキー、DBパスワード、アクセストークンを環境変数やソースへ追加しないでください。`.env*` とSupabaseの生成状態はGit対象外で、`.env.example` のみ例外です。実際のキーは今回取得していません。
 
-URL・キー未設定なら既存の端末内モードを維持します。片方だけの設定も接続無効です。設定済みの場合、SDK本体は別チャンクで読み込みます。メールOTPを採用するため、URLからセッションを取り込む機能は無効です。ログイン・ログアウトは現在のブラウザーのセッションを対象とし、他端末を一括ログアウトしません。
+URL・キー未設定なら既存の端末内モードを維持します。片方だけの設定も接続無効です。設定済みの場合、SDK本体は別チャンクで読み込みます。パスワードログインのみを使うため、URLからセッションを取り込む機能は無効です。ログイン・ログアウトは現在のブラウザーのセッションを対象とし、他端末を一括ログアウトしません。
 
 ## データベース設計
 
-未適用SQL：`supabase/migrations/20261206022710_dashboard_cloud_sync.sql`。公式CLIの `migration new` でファイルを生成しています。DDLはトランザクション内で実行し、既存テーブルと衝突した場合はエラーにして中断します。既存スキーマを推測して置き換えません。
+GitHub上のSQL：`supabase/migrations/20261206022710_dashboard_cloud_sync.sql`。本番SQLは適用済みで、今回はこのファイルの変更・再実行をしません。以下は既存設計の説明です。
 
 | テーブル | キー・主な内容 |
 |---|---|
@@ -89,7 +89,7 @@ PUBLIC・anonの権限を明示的に取り消し、authenticatedへ必要なCRU
 
 ## テスト
 
-`npm run lint` / `npm run build` / `npm test`（32件）で検証します。アプリテストはSDK呼び出し引数、操作キュー、保存応答待ち、競合、オフライン、応答喪失時の再試行、移行、アカウント分離を含みます。これらはモックであり、実メールのログイン試験ではありません。
+`npm run lint` / `npm run build` / `npm test`（34件）で検証します。アプリテストはSDK呼び出し引数、操作キュー、保存応答待ち、競合、オフライン、応答喪失時の再試行、移行、アカウント分離を含みます。これらはモックであり、実アカウントのログイン試験ではありません。
 
 Dockerが起動していないため、SQLはTEMPに置いたPostgreSQL WASM実行環境PGliteで実行します。これはアプリの依存関係ではなく、既存プロジェクトへは接続しません。
 
@@ -102,12 +102,12 @@ $env:PGLITE_MODULE = Join-Path $sqlTestPrefix 'node_modules/@electric-sql/pglite
 node tests/database.mjs
 ```
 
-SQLテストは隔離したメモリーDBにAuthスキーマ・JWT関数を模したテスト用定義を作り、未適用SQLを適用してから2ユーザー・anon・Auth匿名ユーザーのロールで検証します。確認内容：CRUD、所有者分離、他人へのUPDATE/DELETE・INSERT拒否、複合FK、user_id変更拒否、不正URL、移行再実行、クリック再試行、加算、並び順、CAS競合、失敗時ロールバックです。実際のAuth署名検証・ネットワーク・Supabase構成まで代替する試験ではありません。PGliteは接続内でクエリを直列化するので、本物の複数コネクション間のロック競合や端末間同期は別途ステージングで確認してください。
+SQLテストは隔離したメモリーDBにAuthスキーマ・JWT関数を模したテスト用定義を作り、既存SQLをローカルのテストDBだけへ適用してから2ユーザー・anon・Auth匿名ユーザーのロールで検証します。確認内容：CRUD、所有者分離、他人へのUPDATE/DELETE・INSERT拒否、複合FK、user_id変更拒否、不正URL、移行再実行、クリック再試行、加算、並び順、CAS競合、失敗時ロールバックです。実際のAuth署名検証・ネットワーク・Supabase構成まで代替する試験ではありません。PGliteは接続内でクエリを直列化するので、本物の複数コネクション間のロック競合や端末間同期は別途ステージングで確認してください。
 
 ### 未確認
 
 - 実プロジェクトの既存スキーマ・Data API設定・RLSアドバイザー
-- 実メール送受信、OTPログイン/ログアウト、招待・セッション復元/期限切れ
+- 実アカウントでのパスワードログイン/ログアウト、セッション復元/期限切れ、表示切り替えの実操作
 - 本番での2ユーザー・anon権限、実際の複数端末・同時クリック
 - ブラウザー操作ホストに接続できないため、PC/スマートフォン表示・フォーカス・ドラッグの実操作とコンソール
 - Vercelの環境変数とデプロイ先
@@ -116,27 +116,15 @@ SQLテストは隔離したメモリーDBにAuthスキーマ・JWT関数を模�
 
 | 成果物 | 前 | 後 | gzip前 | gzip後 |
 |---|---:|---:|---:|---:|
-| メインチャンク | 365.35 kB | 379.64 kB | 115.24 kB | 119.62 kB |
+| メインチャンク | 365.35 kB | 379.41 kB | 115.24 kB | 119.54 kB |
 | Supabase SDK遅延チャンク | なし | 218.90 kB | なし | 56.75 kB |
 | CSS | 26.36 kB | 26.74 kB | 5.82 kB | 5.92 kB |
 
 Supabase設定時はセッション確認にSDKチャンクが必要です。Realtime機能の呼び出しは追加していませんが、公式SDKの依存としてRealtimeのコードは含まれます。
 
-## 承認後の本番適用チェックリスト
+## 本番適用チェックリスト（承認後）
 
-以下は **未実施** で、操作ごとに内容を提示して承認後に行います。新しいSupabaseプロジェクトは作成しません。
-
-1. 既存 `pzwpasmildzayttzjkfv` の対象テーブル名・スキーマ・バックアップ状態を管理者が確認。既存と衝突するならSQLを再設計し、DROP/置換で回避しない。
-2. `20261206022710_dashboard_cloud_sync.sql` をレビューして、既存プロジェクトに適用することを承認。
-3. SQL適用後にRLS・権限・RPC・Data APIの公開スキーマを確認し、アドバイザーを実行する。`dashboard_private` は公開しない。
-4. Authのメールログインを有効にし、Allow new users to sign upを無効化。匿名サインインも無効のままにする。ユーザーの追加は管理画面から対象者のみ招待する。
-5. メールのMagic link or OTPとConfirm sign upテンプレートでOTP `{{ .Token }}` を送る設定を承認・適用。招待フローの初回確認とOTPのtype=emailでの検証を実送信で確認する。メール配信制限は既存プラン内で確認し、有料変更はしない。
-6. Site URLと許可URLをレビュー。対象は `https://link-dashboard-psi.vercel.app`、必要なローカルURLだけを追加。不要なワイルドカードや外部ドメインを許可しない。
-7. Vercelで2つの公開環境変数を設定することを承認し、担当者が実際のPublishable Keyを入力。秘密情報をチャットやGitに貼らない。
-8. ユーザー承認の上でfeatureブランチをレビュー・マージ・デプロイ。既存VercelのURLでログイン・バックアップ・移行をユーザー操作で確認。
-9. 2ユーザー・未認証・スマートフォンでアクセス制御と同期を検証してから通常利用へ移す。
-
-キーやプロジェクト設定を取得しなくてもローカルモードと準備物の検証はできます。環境変数を設定するだけで、SQLや認証設定を未適用のまま本番利用可能になるわけではありません。
+SQL適用は完了済みです。再適用・DB構造変更・migration履歴変更は行いません。以降のAuth設定、Vercel環境変数、mainへのマージ、本番リリースは個別に承認を待ちます。具体的な手順は下記です。
 
 ## ロールバック
 
@@ -147,11 +135,18 @@ Supabase設定時はセッション確認にSDKチャンクが必要です。Rea
 
 ## 担当者向けの具体的な適用手順（承認後のみ）
 
-### SQLと確認
+### SQL適用履歴と読み取り確認
 
-1. 既存プロジェクトのバックアップ・スキーマを確認し、対象名が未使用であることを確認する。変更前のAuth設定、環境変数の適用先、現行Production deployment IDも管理者の安全な記録先へ残す。
-2. Supabase管理画面のSQL Editorで、承認した `supabase/migrations/20261206022710_dashboard_cloud_sync.sql` を全文実行する。BEGIN/COMMITを含む1トランザクション。エラーなら継続せずロールバック結果を確認する。適用済みSQLの再実行や既存オブジェクトのDROPは行わない。
-3. 次の読み取り専用SQLでRLSとRPC権限を確認する。RLSは4行すべてtrue、RPCはinvoker=true / anon_execute=false / authenticated_execute=trueが期待値。ポリシーと外部キーもmigrationと照合する。
+2026-12-06に既存プロジェクトのmigration履歴だけを読み取り、以下を確認しました。versionは履歴識別子であり、実際の適用時刻を証明するものではありません。
+
+| 場所 | version / ファイル | name |
+|---|---|---|
+| GitHub | `20261206022710_dashboard_cloud_sync.sql` | dashboard_cloud_sync |
+| 本番適用履歴 | `20261206073539` | dashboard_cloud_sync |
+
+タイムスタンプ部分が異なります。ユーザーからSQL適用済みとの申告があり、同名の本番履歴も確認できています。ただし履歴一覧だけではSQL本文の完全一致までは確認できません。ファイル名変更、履歴repair、SQL再適用は行いません。将来CLIでDB変更を行う前に、管理者が承認した手順で本文・履歴の対応を照合してください。名前・versionの差だけを理由に再実行しないでください。
+
+必要に応じて承認範囲内で次の読み取り専用SQLでRLSとRPC権限を確認する。RLSは4行すべてtrue、RPCはinvoker=true / anon_execute=false / authenticated_execute=trueが期待値。ポリシーと外部キーもmigrationと照合する。
 
 ```sql
 select n.nspname, c.relname, c.relrowsecurity
@@ -172,13 +167,16 @@ and tablename in ('categories','links','user_preferences','operations');
 
 4. Data APIのexposed schemasから `dashboard_private` が除外されていることを確認する。RLSアドバイザーを確認し、許可したテストユーザー2名と未認証で実環境の権限試験を行う。本番利用者のデータを試験で変更しない。
 
-### OTPと招待
+### パスワード認証と管理者登録
 
-1. Authenticationのサインアップ設定で **Allow new users to sign up = OFF**、匿名サインイン = OFFを確認する。Email providerのみ必要に応じて有効化する。クライアントの `shouldCreateUser:false` だけでは登録制限は完成しない。
-2. Email TemplatesのMagic Link / OTPにコード `{{ .Token }}` を含める。Confirm sign upもコードが分かる文面を用意し、OTP期限・長さと再送制限を確認する。アプリは6〜10桁の数値コードに対応する。
-3. URL ConfigurationのSite URLを `https://link-dashboard-psi.vercel.app` にする。Redirect URLsは必要なURLだけを許可する。Preview用のワイルドカードは追加しない。
-4. Authentication → Users → Add user → Invite userで、本人が指定したメールアドレスのみ招待する。任意の公開登録UIやadmin APIをフロントへ追加しない。
-5. 招待メールの確認リンクで初回確認を完了し、アプリへ戻ってメールアドレス→OTPコード入力でログインする。このアプリはURL内のセッションを取り込まない。招待未確認状態の初回OTP挙動と配信制限は実メールで確認し、確認が取れるまで通常利用へ進めない。SMTP設定変更や課金が必要なら別途承認を得る。
+以下は管理者向け手順で、今回設定変更・アカウント作成は行いません。
+
+1. AuthenticationのEmail providerを有効にし、Confirm emailをOFFにする。Allow new users to sign upと匿名サインインはOFFを維持する。Confirm email OFFは公開登録許可を意味しません。
+2. Authentication → Users → Add user → Create new userで、指定したメールアドレスとパスワードを管理者が登録する。確認済み扱い（Auto Confirm User等）の選択がある場合は有効にする。Invite userやOTPテンプレートは今回のログインに不要。
+3. 以前のOTPユーザーを再作成しない。パスワード未設定の場合は管理者が承認済みの安全な手段で既存ユーザーへ設定する。削除・再作成によるuser_id変更は既存クラウドデータを別ユーザー扱いにするので避ける。アプリ内のパスワード変更・再設定・新規登録は対象外。
+4. 認証情報はソース、チャット、ログ、独自LocalStorageへ記載しない。管理者から利用者への受け渡しは安全な経路で行う。ログインフォームは送信時にパスワード欄を空にし、失敗時も再入力する。メールは前後空白を除去するが、パスワードの空白は変更しない。
+5. Supabase SDKのセッション保存・自動更新は維持する。SDK管理のトークンによるログイン維持であり、パスワードを独自保存する処理はない。ブラウザーのパスワードマネージャーは利用者が管理する。
+6. 登録済みアカウントでログイン→クラウド取得→バックアップ→必要なら移行→CRUD・履歴・並び替え→再読み込み→他端末確認を行う。未登録・誤パスワードは一般的なエラーを表示し、登録APIは呼ばない。今回のPreview確認では本番DBへの書き込みをしないため、この一連の実環境試験は未確認として残る。
 
 ### Vercelとリリース
 
@@ -186,7 +184,7 @@ and tablename in ('categories','links','user_preferences','operations');
    - `VITE_SUPABASE_URL` = `https://pzwpasmildzayttzjkfv.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = 管理者が同プロジェクトのPublishable Keyを直接入力する。Secret / service_role / DBパスワードは不可。
 2. Previewには本番のSupabase接続情報を追加しない。今回のPreview確認はデプロイのコミット・環境・ビルドログのみを対象とし、アプリを起動して本番へ書き込む試験をしない。環境変数の変更はこの手順の承認後に行う。
-3. SQL・認証・招待テスト結果を報告してから、mainへのマージと本番リリースの承認を別途得る。承認したコミットがProduction対象であることを確認する。
+3. 認証設定・管理者登録・同期テスト結果を報告してから、mainへのマージと本番リリースの承認を別途得る。承認したコミットがProduction対象であることを確認する。
 4. 初回ログイン→JSONバックアップ→移行確認→再読み込み→別端末で確認する。既存クラウドがある場合は移行せずそのデータを読む。失敗したら再試行または再取得し、LocalStorageを消去しない。
 
 ### 問題発生時
@@ -201,16 +199,17 @@ and tablename in ('categories','links','user_preferences','operations');
 ### 最終レビュー実績（2026-12-06）
 
 - `npm run lint` / `npm run build`：成功。
-- `npm test`：32件成功、失敗・スキップ0。
+- `npm test`：34件成功、失敗・スキップ0。パスワードログイン引数、パスワード空白保持、SDKエラーと通信例外、ログアウト範囲、ログインフォーム・表示切り替えボタンのアクセシブルな初期状態を含む。
 - `node tests/database.mjs`：PGlite 0.6.1で成功。RPC3関数の実効権限・invoker・空search_path、RLS4テーブル、台帳のUPDATE/DELETE/TRUNCATE拒否も確認。
 - ソース・テスト・ドキュメント・SQL・環境変数例・依存定義53ファイルの秘密キー/JWT/秘密鍵/DB接続文字列パターン検査：該当なし。実環境変数の値は取得していない。パターン検査は全種類の秘密情報が存在しないことの証明ではない。
-- origin/mainと作業開始コミットに差分なしを再確認。既存依存バージョン変更なし。重大なコード上の問題は見つからなかった。
-- 実環境のOTP・招待・RLSアドバイザー・複数接続競合・UI実操作は上記の未確認事項として残る。本番適用の承認とは区別する。
+- 既存依存バージョン変更なし。認証変更時もDB構造とmigrationファイルに差分なし。重大なコード上の問題は見つからなかった。
+- 実環境のパスワード認証・RLSアドバイザー・複数接続競合・UI実操作は上記の未確認事項として残る。本番適用の承認とは区別する。
 
 ## 参照した公式資料
 
 - https://supabase.com/changelog.md （2026-12-06確認。関連する最近の変更にCLI v3とData API JWT検証改善があり、JS v2の今回の認証APIに直結する破壊的変更は見つかりませんでした）
-- https://supabase.com/docs/guides/auth/auth-email-passwordless
+- https://supabase.com/docs/guides/auth/passwords
+- https://supabase.com/docs/reference/javascript/auth-signinwithpassword
 - https://supabase.com/docs/reference/javascript/auth-onauthstatechange
 - https://supabase.com/docs/guides/database/postgres/row-level-security
 - https://supabase.com/docs/guides/database/functions

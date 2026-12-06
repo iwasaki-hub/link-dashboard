@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { cloudConfigured, getSupabaseClient } from '../cloud/supabaseClient'
-import { sendSignInCode, signOutHere, verifySignInCode } from './actions'
+import { signInWithPassword, signOutHere } from './actions'
 
 export function useAuth() {
   const [client, setClient] = useState<SupabaseClient | null>(null)
@@ -33,7 +33,7 @@ export function useAuth() {
     return () => { active = false; unsubscribe?.() }
   }, [])
 
-  async function run(action: (client: SupabaseClient) => Promise<{ error: { message: string } | null }>, failureMessage = '認証に失敗しました。招待済みメールアドレス・コードの有効期限・通信状態を確認してください。') {
+  async function run(action: (client: SupabaseClient) => Promise<{ error: { message: string } | null }>, failureMessage = 'ログインできませんでした。メールアドレス・パスワード・通信状態を確認してください。アカウントの登録は管理者にお問い合わせください。') {
     if (!client || busy) return false
     setBusy(true); setError('')
     try { const result = await action(client); if (result.error) throw result.error; return true }
@@ -42,8 +42,7 @@ export function useAuth() {
   }
   return {
     client, session, scopeVersion: authState.scopeVersion, user: session?.user ?? null, loading, busy, error, configured: cloudConfigured,
-    sendCode: (email: string) => run(client => sendSignInCode(client, email)),
-    verifyCode: (email: string, token: string) => run(client => verifySignInCode(client, email, token)),
+    signIn: (email: string, password: string) => run(client => signInWithPassword(client, email, password)),
     signOut: () => run(client => signOutHere(client), 'ログアウトできませんでした。通信状態を確認して再試行してください。'),
   }
 }

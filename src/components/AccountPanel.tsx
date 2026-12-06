@@ -19,8 +19,7 @@ function backup(workspace: Workspace) {
 export function AccountDialog({ workspace, onClose }: { workspace: Workspace; onClose: () => void }) {
   const { auth, cloud } = workspace
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [sent, setSent] = useState(false)
+  const [passwordVisible, setPasswordVisible] = useState(false)
   const [message, setMessage] = useState('')
   const [backedUp, setBackedUp] = useState(false)
   const busy = auth.busy || cloud.state.busy
@@ -28,11 +27,19 @@ export function AccountDialog({ workspace, onClose }: { workspace: Workspace; on
   return <Dialog title="アカウントと同期" onClose={onClose}>
     {(auth.error || cloud.state.error) && <p role="alert" className="mb-4 text-sm text-danger">{auth.error || cloud.state.error}</p>}
     <p role="status" className="mb-4 text-sm text-muted">{message}</p>
-    {!auth.configured ? <p className="text-sm leading-7 text-muted">クラウド接続はまだ設定されていません。現在の端末内データはそのまま利用できます。</p> : !auth.user ? <form className="space-y-4" onSubmit={async event => { event.preventDefault(); if (sent ? await auth.verifyCode(email, code) : await auth.sendCode(email)) { if (sent) setMessage('ログインしました。クラウドを確認しています。'); else { setSent(true); setMessage('メールの認証コードを入力してください。届かない場合は招待とメール設定を確認してください。') } } }}>
-      <p className="text-sm leading-7 text-muted">招待済みのメールアドレスでログインします。端末内データは確認なしにアップロードしません。</p>
-      <div><label htmlFor="auth-email">メールアドレス</label><input autoFocus id="auth-email" type="email" required value={email} disabled={busy || sent} onChange={event => setEmail(event.target.value)} className="form-input" autoComplete="email" /></div>
-      {sent && <div><label htmlFor="auth-code">メールの認証コード</label><input id="auth-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} value={code} onChange={event => setCode(event.target.value)} className="form-input" /></div>}
-      <div className="flex flex-wrap gap-2"><button disabled={busy || auth.loading} className="primary-button" type="submit">{busy ? '処理中…' : sent ? 'ログイン' : 'コードを送信'}</button>{sent && <button type="button" disabled={busy} className="action-button" onClick={() => { setSent(false); setCode(''); setMessage('メールを変更するか、しばらく待って再送できます。') }}>メール変更・再送</button>}</div>
+    {!auth.configured ? <p className="text-sm leading-7 text-muted">クラウド接続はまだ設定されていません。現在の端末内データはそのまま利用できます。</p> : !auth.user ? <form className="space-y-4" onSubmit={async event => {
+      event.preventDefault()
+      if (busy || auth.loading) return
+      const input = event.currentTarget.elements.namedItem('password') as HTMLInputElement
+      const password = input.value
+      input.value = ''
+      setPasswordVisible(false)
+      if (await auth.signIn(email, password)) setMessage('ログインしました。クラウドを確認しています。')
+    }}>
+      <p className="text-sm leading-7 text-muted">管理者が登録したアカウントでログインします。端末内データは確認なしにアップロードしません。</p>
+      <div><label htmlFor="auth-email">メールアドレス</label><input autoFocus id="auth-email" type="email" required value={email} disabled={busy || auth.loading} onChange={event => setEmail(event.target.value)} className="form-input" autoComplete="username" /></div>
+      <div><label htmlFor="auth-password">パスワード</label><input id="auth-password" name="password" type={passwordVisible ? 'text' : 'password'} required disabled={busy || auth.loading} className="form-input" autoComplete="current-password" autoCapitalize="none" spellCheck={false} /><button type="button" className="action-button mt-2" aria-controls="auth-password" aria-pressed={passwordVisible} disabled={busy || auth.loading} onClick={() => setPasswordVisible(value => !value)}>{passwordVisible ? 'パスワードを非表示' : 'パスワードを表示'}</button></div>
+      <button disabled={busy || auth.loading} className="primary-button" type="submit">{busy ? '処理中…' : 'ログイン'}</button>
     </form> : <div className="space-y-4">
       <p className="break-all text-sm font-medium">{auth.user.email}</p>
       {!snapshot ? <p className="text-sm text-muted">クラウドの取得が完了するまで編集はできません。</p> : !snapshot.initialized ? <>

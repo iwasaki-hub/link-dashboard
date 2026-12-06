@@ -4,10 +4,10 @@ import { createServer } from 'vite'
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
 after(() => vite.close())
 const { CloudWorkspace } = await vite.ssrLoadModule('/src/cloud/CloudWorkspace.ts')
-const { AccountButton } = await vite.ssrLoadModule('/src/components/AccountPanel.tsx')
+const { AccountButton, AccountDialog } = await vite.ssrLoadModule('/src/components/AccountPanel.tsx')
 const { createElement } = await import('react')
 const { renderToStaticMarkup } = await import('react-dom/server')
-const { sendSignInCode, verifySignInCode, signOutHere } = await vite.ssrLoadModule('/src/auth/actions.ts')
+const { signInWithPassword, signOutHere } = await vite.ssrLoadModule('/src/auth/actions.ts')
 const { parseCloudSnapshot, requestId } = await vite.ssrLoadModule('/src/cloud/types.ts')
 const { createCloudRepository } = await vite.ssrLoadModule('/src/cloud/repository.ts')
 const { loadDashboard } = await vite.ssrLoadModule('/src/storage/dashboardStorage.ts')
@@ -133,17 +133,37 @@ test('cloud response validation, stable request IDs and isolated accounts', asyn
   assert.equal(b.getSnapshot().snapshot.data.categories[0].links[0].clickCount,0)
 })
 
-test('OTP actions disable self-signup, verify email codes and sign out only this session', async () => {
+test('password login preserves password whitespace and signs out only this session', async () => {
   const calls = []
   const client = { auth: {
-    signInWithOtp: async value => { calls.push(['send',value]); return {error:null} },
-    verifyOtp: async value => { calls.push(['verify',value]); return {error:null} },
+    signInWithPassword: async value => { calls.push(['login',value]); return {error:null} },
     signOut: async value => { calls.push(['out',value]); return {error:null} },
   } }
-  await sendSignInCode(client,' person@example.com ')
-  await verifySignInCode(client,' person@example.com ',' 123456 ')
+  await signInWithPassword(client,' person@example.com ','  test-only-value  ')
   await signOutHere(client)
-  assert.deepEqual(calls,[['send',{email:'person@example.com',options:{shouldCreateUser:false}}],['verify',{email:'person@example.com',token:'123456',type:'email'}],['out',{scope:'local'}]])
+  assert.deepEqual(calls,[['login',{email:'person@example.com',password:'  test-only-value  '}],['out',{scope:'local'}]])
+})
+
+test('password login returns SDK errors and rejects transport failures without registering users', async () => {
+  const error = { message: 'Invalid login credentials' }
+  const client = { auth: { signInWithPassword: async () => ({error}) } }
+  assert.equal((await signInWithPassword(client,'person@example.com','test-only-value')).error,error)
+  client.auth.signInWithPassword = async () => { throw new Error('offline') }
+  await assert.rejects(() => signInWithPassword(client,'person@example.com','test-only-value'),/offline/)
+})
+
+test('account login form exposes password, visibility control and errors without signup or OTP', () => {
+  const workspace = { auth: { configured: true, user: null, busy: false, loading: false, error: 'ログインできませんでした。' }, cloud: { state: { busy: false, error: '', snapshot: null } } }
+  const html = renderToStaticMarkup(createElement(AccountDialog,{workspace,onClose:()=>{}}))
+  assert.match(html,/type="password"/)
+  assert.match(html,/autoComplete="current-password"/)
+  assert.match(html,/aria-controls="auth-password" aria-pressed="false"/)
+  assert.match(html,/role="alert"/)
+  assert.match(html,/管理者が登録したアカウント/)
+  assert.doesNotMatch(html,/one-time-code|auth-code|コードを送信|新規登録/)
+  workspace.auth.loading = true
+  const loading = renderToStaticMarkup(createElement(AccountDialog,{workspace,onClose:()=>{}}))
+  assert.match(loading,/<input(?=[^>]*name="password")(?=[^>]*disabled="")[^>]*>/)
 })
 
 test('pending network save never replaces UI snapshot before acknowledgement', async () => {
