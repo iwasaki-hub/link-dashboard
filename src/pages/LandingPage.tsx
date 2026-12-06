@@ -15,10 +15,10 @@ export function LandingPage({ signedIn, loading }: { signedIn: boolean; loading:
   return <div className="bg-canvas">
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-canvas focus:p-4">メインコンテンツへ移動</a>
     <header className="border-b border-line"><div className="marketing-container flex flex-wrap items-center justify-between gap-2 py-4"><SiteBrand /><nav aria-label="メインナビゲーション" className="flex flex-wrap items-center gap-2 sm:gap-7"><a href="#features" className="inline-flex min-h-11 items-center px-2 text-sm text-muted hover:text-ink">機能紹介</a>{loading ? <span role="status" className="px-3 text-xs text-muted">接続を確認中…</span> : <SiteLink href={destination} className="action-button">{signedIn ? 'ダッシュボード' : 'ログイン'}<span aria-hidden="true">↗</span></SiteLink>}</nav></div></header>
-    <main id="main">
+    <main id="main" tabIndex={-1}>
       <section className="marketing-container pt-16 pb-12 text-center sm:pt-24 sm:pb-16">
         <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-sidebar px-4 py-2 text-xs font-medium text-muted"><span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />A little space for your internet.</p>
-        <h1 id="page-title" tabIndex={-1} className="text-display font-bold tracking-tight text-balance">大切なリンクを、<br className="sm:hidden" /><span className="text-brand">ひとつに。</span></h1>
+        <h1 id="page-title" className="hero-title text-display font-bold tracking-tight text-balance">大切なリンクを、<br className="sm:hidden" /><span className="text-brand">ひとつに。</span></h1>
         <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-muted sm:text-lg">お気に入りのサイトを整理して、<br className="sm:hidden" />どの端末からでも、すぐにアクセス。</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">{loading ? <span role="status" className="action-button">ログイン状態を確認中…</span> : <SiteLink href={destination} className="primary-button px-7 py-3">{label}<span aria-hidden="true">→</span></SiteLink>}<a href="#preview" className="action-button px-6 py-3">画面を見てみる<span aria-hidden="true">↓</span></a></div>
         <p className="mt-5 text-xs leading-6 text-muted">現在は管理者登録アカウント向けに提供しています。</p>
