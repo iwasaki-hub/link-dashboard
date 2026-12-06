@@ -5,6 +5,8 @@ export function upsertLink(data: DashboardData, draft: LinkDraft, categoryId: st
   if (!data.categories.some(category => category.id === categoryId)) throw new Error('カテゴリーが存在しません。')
   const previous = data.categories.flatMap(category => category.links).find(link => link.id === draft.id)
   const link: DashboardLink = { ...previous, id: draft.id, name: draft.name, url: draft.url, description: draft.description, clickCount: previous?.clickCount ?? 0, lastAccessedAt: previous?.lastAccessedAt ?? null, createdAt: previous?.createdAt ?? new Date().toISOString() }
+  if ('faviconDataUrl' in draft) link.faviconDataUrl = draft.faviconDataUrl
+  else if (previous?.url !== draft.url) delete link.faviconDataUrl
   return { ...data, categories: data.categories.map(category => ({
     ...category,
     links: category.id === categoryId
