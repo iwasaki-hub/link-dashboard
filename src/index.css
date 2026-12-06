@@ -37,6 +37,7 @@
   --text-xl: 1.25rem;
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
+  --text-display: clamp(2.5rem, 5.5vw, 4.5rem);
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
@@ -70,6 +71,8 @@
 body { margin: 0; min-width: 0; }
 
 @layer components {
+  .marketing-container { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .marketing-eyebrow { @apply text-xs font-semibold tracking-widest text-brand; }
   .action-button {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-canvas px-4 py-2 text-sm font-medium text-muted hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50;
   }

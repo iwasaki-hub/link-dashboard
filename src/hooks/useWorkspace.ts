@@ -1,15 +1,14 @@
 import { useRef } from 'react'
 import { useDashboard } from './useDashboard'
-import { useAuth } from '../auth/useAuth'
+import type { useAuth } from '../auth/useAuth'
 import { useCloudDashboard } from './useCloudDashboard'
 import type { DashboardData } from '../storage/dashboardStorage'
 import type { NavigationView } from '../utils/dashboardView'
 import { claimAccessEvent } from '../utils/linkUsage'
 
 const empty: DashboardData = { version: 2, viewMode: 'manual', categories: [], dummyLinksBatch: 1 }
-export function useWorkspace() {
+export function useWorkspace(auth: ReturnType<typeof useAuth>) {
   const local = useDashboard()
-  const auth = useAuth()
   const cloud = useCloudDashboard(auth.client, auth.user?.id)
   const counted = useRef(new WeakSet<Event>())
   const signedIn = Boolean(auth.user)
