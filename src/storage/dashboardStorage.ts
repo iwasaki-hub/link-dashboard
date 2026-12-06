@@ -3,7 +3,7 @@ import { getSafeExternalUrl } from '../utils/safeUrl'
 import { categories as samples } from '../data/links'
 
 export const STORAGE_KEY = 'link-dashboard:data'
-export interface DashboardData { version: 2; viewMode: ViewMode; categories: LinkCategory[] }
+export interface DashboardData { version: 2; viewMode: ViewMode; categories: LinkCategory[]; dummyLinksBatch?: 1 }
 export interface StoragePort { getItem(key: string): string | null; setItem(key: string, value: string): void }
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const text = (value: unknown, max: number, required = false): value is string => typeof value === 'string' && value.length <= max && (!required || value.trim().length > 0)
@@ -18,7 +18,7 @@ function validateCategories(value: unknown, history: boolean): boolean {
 }
 
 export function validateData(value: unknown): value is DashboardData {
-  return object(value) && value.version === 2 && isViewMode(value.viewMode) && validateCategories(value.categories, true)
+  return object(value) && value.version === 2 && (value.dummyLinksBatch === undefined || value.dummyLinksBatch === 1) && isViewMode(value.viewMode) && validateCategories(value.categories, true)
 }
 
 export function loadDashboard(storage: StoragePort, now = new Date().toISOString()) {

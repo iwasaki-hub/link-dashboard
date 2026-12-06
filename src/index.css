@@ -28,6 +28,7 @@
   --color-cover-green-ink: #346653;
   --color-cover-cyan: #e1f0f4;
   --color-cover-cyan-ink: #276a7b;
+  --spacing-tile-min: 8rem;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -86,10 +87,26 @@ body { margin: 0; min-width: 0; }
   }
   .nav-button[aria-current="page"] { @apply bg-selected font-semibold text-ink; }
   .section-title { @apply text-xl font-semibold tracking-tight text-ink; }
-  .link-grid { @apply grid min-w-0 grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4; }
+  .link-grid {
+    @apply grid min-w-0 gap-4;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--spacing-tile-min)), 1fr));
+  }
   .empty-state { @apply rounded-card border border-dashed border-line bg-sidebar p-6 text-sm leading-7 text-muted; }
-  .card-shell { @apply block h-full min-w-0 rounded-card border border-line/70 bg-canvas text-left hover:border-line hover:shadow-soft; }
-  .card-body { @apply p-5; }
+  .card-shell { @apply h-full min-w-0 rounded-card border border-line/70 bg-canvas text-left hover:border-line hover:shadow-soft; }
+  .tile-link { @apply block min-w-0 rounded-card p-2 pb-0; }
+  .link-cover {
+    @apply relative flex items-center justify-center overflow-hidden rounded-card;
+  }
+  .tile-cover { @apply aspect-square; }
+  .detail-cover { @apply aspect-[16/9]; }
+  .cover-neutral { @apply bg-cover-neutral text-cover-neutral-ink; }
+  .cover-blue { @apply bg-cover-blue text-cover-blue-ink; }
+  .cover-rose { @apply bg-cover-rose text-cover-rose-ink; }
+  .cover-green { @apply bg-cover-green text-cover-green-ink; }
+  .cover-violet { @apply bg-cover-violet text-cover-violet-ink; }
+  .cover-cyan { @apply bg-cover-cyan text-cover-cyan-ink; }
+  .tile-name { @apply mt-2 block truncate px-1 py-1 text-sm font-semibold text-ink; }
+  .tile-toolbar { @apply flex min-h-10 items-center justify-end gap-1 px-2 pb-1; }
   .dialog-panel { @apply m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-panel border border-line bg-canvas p-5 text-ink shadow-dialog sm:p-7; }
   .drawer-panel { @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-[min(20rem,calc(100%_-_2rem))] max-w-none overflow-y-auto border-0 bg-sidebar p-4 text-ink shadow-dialog; }
 }
@@ -99,6 +116,12 @@ body { margin: 0; min-width: 0; }
   outline-offset: var(--focus-offset);
 }
 dialog::backdrop { background: rgb(41 37 36 / 0.35); }
+
+.search-field:focus-within {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+.search-field input:focus-visible { outline: none; }
 dialog label { font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
 summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) {

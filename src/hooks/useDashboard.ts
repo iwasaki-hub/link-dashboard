@@ -2,10 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { loadDashboard, saveDashboard } from '../storage/dashboardStorage'
 import type { DashboardData } from '../storage/dashboardStorage'
 import { claimAccessEvent, recordAccess } from '../utils/linkUsage'
+import { appendDummyLinks } from '../data/dummyLinks'
 
 export function useDashboard() {
   const [initial] = useState(() => {
-    try { return { ...loadDashboard(window.localStorage), error: '' } }
+    try {
+      const loaded = loadDashboard(window.localStorage)
+      const data = appendDummyLinks(loaded.data)
+      return { ...loaded, data, needsSave: loaded.needsSave || data !== loaded.data, error: '' }
+    }
     catch { return { data: { version: 2, viewMode: 'manual', categories: [] } as DashboardData, raw: null, needsSave: false, error: '保存データを読み込めませんでした。データの破損・未対応バージョン・ブラウザーの保存制限が考えられます。元データは上書きしていません。設定を確認して再読み込みしてください。' } }
   })
   const [data, setData] = useState(initial.data)

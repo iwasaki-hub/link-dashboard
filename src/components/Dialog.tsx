@@ -25,7 +25,7 @@ export function Dialog({ title, onClose, children, variant = 'dialog' }: { title
     }
   }, [])
   return <dialog ref={ref} id={variant === 'drawer' ? 'workspace-navigation' : undefined} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose() }} className={variant === 'drawer' ? 'drawer-panel' : 'dialog-panel'}>
-    <div className="mb-6 flex items-center justify-between gap-3"><h2 id={titleId} className="text-xl font-semibold">{title}</h2><button type="button" onClick={onClose} aria-label="ダイアログを閉じる" className="action-button">閉じる</button></div>
+    <div className="mb-6 flex items-center justify-between gap-3"><h2 id={titleId} className="min-w-0 flex-1 text-xl font-semibold [overflow-wrap:anywhere]">{title}</h2><button type="button" onClick={onClose} aria-label="ダイアログを閉じる" className="action-button shrink-0">閉じる</button></div>
     {children}
   </dialog>
 }
