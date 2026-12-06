@@ -1,6 +1,7 @@
 import type { LinkCategory, ViewMode } from '../types/link'
 import { getSafeExternalUrl } from '../utils/safeUrl'
 import { categories as samples } from '../data/links'
+import { validFavicon } from '../utils/favicon'
 
 export const STORAGE_KEY = 'link-dashboard:data'
 export interface DashboardData { version: 2; viewMode: ViewMode; categories: LinkCategory[]; dummyLinksBatch?: 1 }
@@ -14,7 +15,7 @@ function validateCategories(value: unknown, history: boolean): boolean {
   if (!Array.isArray(value)) return false
   const ids = new Set<string>()
   const unique = (id: unknown) => { if (!text(id, 200, true) || ids.has(id)) return false; ids.add(id); return true }
-  return value.every(category => object(category) && unique(category.id) && text(category.name, 100, true) && text(category.description, 500) && Array.isArray(category.links) && category.links.every(link => object(link) && unique(link.id) && text(link.name, 100, true) && text(link.url, 2048, true) && getSafeExternalUrl(link.url) !== null && text(link.description, 500) && (!history || (Number.isSafeInteger(link.clickCount) && Number(link.clickCount) >= 0 && date(link.createdAt) && (link.clickCount === 0 ? link.lastAccessedAt === null : date(link.lastAccessedAt))))))
+  return value.every(category => object(category) && unique(category.id) && text(category.name, 100, true) && text(category.description, 500) && Array.isArray(category.links) && category.links.every(link => object(link) && unique(link.id) && text(link.name, 100, true) && text(link.url, 2048, true) && getSafeExternalUrl(link.url) !== null && text(link.description, 500) && (link.faviconDataUrl === undefined || validFavicon(link.faviconDataUrl)) && (!history || (Number.isSafeInteger(link.clickCount) && Number(link.clickCount) >= 0 && date(link.createdAt) && (link.clickCount === 0 ? link.lastAccessedAt === null : date(link.lastAccessedAt))))))
 }
 
 export function validateData(value: unknown): value is DashboardData {

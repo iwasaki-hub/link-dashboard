@@ -34,6 +34,8 @@ URL・キー未設定なら既存の端末内モードを維持します。片�
 
 ## データベース設計
 
+URL自動取得の追加SQLは `20261206123052_url_metadata_support.sql`（未適用）です。任意Favicon列と共有クォータを追加します。リンク保存RPCのinvoker・RLS・競合制御を維持し、クォータ表の直接リセットを防ぐprivate専用definer関数だけを例外追加します。承認・権限・互換性・ロールバックは `docs/url-metadata.md` を参照してください。元SQLの再適用はしません。
+
 GitHub上のSQL：`supabase/migrations/20261206022710_dashboard_cloud_sync.sql`。本番SQLは適用済みで、今回はこのファイルの変更・再実行をしません。以下は既存設計の説明です。
 
 | テーブル | キー・主な内容 |

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AppLayout } from './components/AppLayout'
 import { Sidebar } from './components/Sidebar'
 import { Header } from './components/Header'
@@ -23,11 +23,14 @@ import { resolveView, visibleCategories, viewLinks } from './utils/dashboardView
 import type { NavigationView } from './utils/dashboardView'
 import type { useAuth } from './auth/useAuth'
 import { navigate } from './pages/navigation'
+import { metadataFetcher } from './utils/urlMetadata'
 
 type Editor = { type: 'link'; link?: DashboardLink; categoryId?: string } | { type: 'category'; category?: LinkCategory } | { type: 'delete-link'; link: DashboardLink } | { type: 'delete-category'; category: LinkCategory } | { type: 'move'; item: MoveItem }
 
 function App({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const workspace = useWorkspace(auth)
+  const metadataUserId = auth.user?.id
+  const fetchMetadata = useMemo(() => auth.client && metadataUserId ? metadataFetcher(auth.client, metadataUserId) : undefined, [auth.client, metadataUserId])
   const { data, commit, blocked, busy, error, notice, onAccess } = workspace
   const [accountOpen, setAccountOpen] = useState(false)
   const [dismissedMigrationFor, setDismissedMigrationFor] = useState('')
@@ -92,7 +95,7 @@ function App({ auth }: { auth: ReturnType<typeof useAuth> }) {
       {error && <p role="alert" className="mb-4 text-sm leading-6 text-danger">{error}</p>}
       <fieldset disabled={busy} className="min-w-0">
       {editor.type === 'move' && <MoveForm item={editor.item} data={data} onCancel={close} onSave={async next => { if (next === data || await commit(next)) close() }} />}
-      {editor.type === 'link' && <LinkForm categories={data.categories} link={editor.link} categoryId={editor.categoryId} onCancel={close} onSave={async (link, categoryId) => { const success = await commit(current => upsertLink(current, link, categoryId)); if (success) close(); return success }} />}
+      {editor.type === 'link' && <LinkForm fetchMetadata={fetchMetadata} categories={data.categories} link={editor.link} categoryId={editor.categoryId} onCancel={close} onSave={async (link, categoryId) => { const success = await commit(current => upsertLink(current, link, categoryId)); if (success) close(); return success }} />}
       {editor.type === 'category' && <CategoryForm category={editor.category} onCancel={close} onSave={async category => { if (await commit(current => upsertCategory(current, category))) close() }} />}
       {(editor.type === 'delete-link' || editor.type === 'delete-category') && <div><p className="mb-6 break-words leading-7">「{editor.type === 'delete-link' ? editor.link.name : editor.category.name}」を削除しますか？ この操作は元に戻せません。</p><div className="flex flex-wrap justify-end gap-2"><button autoFocus className="action-button" onClick={close}>キャンセル</button><button className="primary-button" onClick={async () => { const next = editor.type === 'delete-link' ? removeLink(data, editor.link.id) : removeCategory(data, editor.category.id); if (await commit(next)) close() }}>削除する</button></div></div>}
       </fieldset>
