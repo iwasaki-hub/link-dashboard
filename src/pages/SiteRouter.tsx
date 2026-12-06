@@ -15,6 +15,7 @@ export function SiteRouter() {
   const page = resolvePage(path)
   const auth = useAuth()
   const previousUser = useRef(false)
+  const previousPage = useRef(page)
   useLayoutEffect(() => {
     if (auth.loading) return
     const redirect = pageAfterAuth(page, false, Boolean(auth.user), previousUser.current)
@@ -24,7 +25,11 @@ export function SiteRouter() {
   useEffect(() => {
     updateMetadata(page)
     window.scrollTo(0, 0)
-    if (page !== '/dashboard') document.getElementById('page-title')?.focus()
+    // Keep initial page load from stealing focus; move it only after navigation.
+    if (previousPage.current !== page && page !== '/dashboard') {
+      document.getElementById(page === '/' ? 'main' : 'page-title')?.focus()
+    }
+    previousPage.current = page
   }, [page])
   if ((page === '/login' && auth.user) || (page !== '/' && auth.loading)) return <LoadingPage />
   if (page === '/') return <LandingPage signedIn={Boolean(auth.user)} loading={auth.loading} />

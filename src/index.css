@@ -4,6 +4,7 @@
   --color-brand: #c52b4b;
   --color-brand-strong: #a92340;
   --color-brand-soft: #fff0f3;
+  --color-brand-pink: #f5b6c5;
   --color-canvas: #ffffff;
   --color-sidebar: #f7f7f5;
   --color-surface: #f4f3f1;
@@ -70,9 +71,38 @@
 }
 body { margin: 0; min-width: 0; }
 
+@property --hero-border-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes hero-border-orbit {
+  to { --hero-border-angle: 360deg; }
+}
+
 @layer components {
   .marketing-container { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
   .marketing-eyebrow { @apply text-xs font-semibold tracking-widest text-brand; }
+  .hero-title {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+    border: 2px solid var(--color-brand);
+    border-radius: var(--radius-card);
+    background: var(--color-canvas);
+    overflow-wrap: anywhere;
+  }
+  @supports (background: conic-gradient(from 0deg, red, white)) {
+    .hero-title {
+      border-color: transparent;
+      background:
+        linear-gradient(var(--color-canvas), var(--color-canvas)) padding-box,
+        conic-gradient(from var(--hero-border-angle, 0deg), var(--color-brand), var(--color-brand-pink), var(--color-brand-soft), var(--color-brand-pink), var(--color-brand)) border-box;
+      animation: hero-border-orbit 7s linear infinite;
+    }
+  }
   .action-button {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-canvas px-4 py-2 text-sm font-medium text-muted hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50;
   }
