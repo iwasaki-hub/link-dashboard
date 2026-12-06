@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createElement } from 'react'
 
-const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
+const server = await createServer({ cacheDir: `node_modules/.vite-tests-${process.pid}`, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
 after(() => server.close())
 const { STORAGE_KEY, loadDashboard, saveDashboard, validateData } = await server.ssrLoadModule('/src/storage/dashboardStorage.ts')
 const { upsertLink, removeLink, upsertCategory, removeCategory } = await server.ssrLoadModule('/src/utils/dashboardActions.ts')

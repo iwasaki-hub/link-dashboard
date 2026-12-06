@@ -2,6 +2,7 @@ import { Icon } from '../components/Icon'
 import { DashboardPreview } from './DashboardPreview'
 import { SiteBrand } from './SiteBrand'
 import { SiteLink } from './SiteLink'
+import { LogoAttribution } from '../components/LogoAttribution'
 
 const features = [
   { number: '01', icon: 'folder', title: '自分らしく、整理する。', text: '仕事、学び、暮らし。カテゴリーを自由に作って、サイト名やURLからさっと検索。リンクの追加・編集もひとつの場所で。' },
@@ -31,6 +32,6 @@ export function LandingPage({ signedIn, loading }: { signedIn: boolean; loading:
       </section>
       <section className="border-y border-line bg-brand-soft py-16 text-center sm:py-20"><div className="marketing-container"><p className="marketing-eyebrow">MAKE ROOM FOR WHAT MATTERS</p><h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">あなたの「いつもの」を、<br className="sm:hidden" />ここから。</h2><p className="mt-5 text-sm leading-7 text-muted">小さな整理で、毎日を少し心地よく。</p>{!loading && <SiteLink href={destination} className="primary-button mt-7 px-7 py-3">{label}<span aria-hidden="true">→</span></SiteLink>}</div></section>
     </main>
-    <footer className="marketing-container flex flex-wrap items-center justify-between gap-5 py-8"><SiteBrand /><p className="text-xs leading-6 text-muted">大切なリンクを、ひとつに。<br className="sm:hidden" /> © {new Date().getFullYear()} Link Dashboard</p><a href="#main" className="inline-flex min-h-11 items-center text-xs text-muted underline underline-offset-4">ページの先頭へ ↑</a></footer>
+    <footer className="marketing-container flex flex-wrap items-center justify-between gap-5 py-8"><SiteBrand /><p className="text-xs leading-6 text-muted">大切なリンクを、ひとつに。<br className="sm:hidden" /> © {new Date().getFullYear()} Link Dashboard</p><LogoAttribution /><a href="#main" className="inline-flex min-h-11 items-center text-xs text-muted underline underline-offset-4">ページの先頭へ ↑</a></footer>
   </div>
 }

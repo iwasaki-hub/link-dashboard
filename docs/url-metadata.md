@@ -1,5 +1,7 @@
 # URL自動解析・サイト情報取得
 
+**現行の変更：ロゴはLogo.devだけを使用します。以下のFavicon取得・表示の説明は旧実装記録です。現在はHTMLのサイト名・説明だけを取得し、Favicon通信・表示を停止しています。保存済みFaviconは削除しません。新しい構成は `docs/logo-dev.md` を参照してください。**
+
 ## 状態と変更対象
 
 `feature/url-metadata-auto-fill`、起点は最新main `0fafb90`。未追跡の `docs/HANDOFF_2026-12-06.md` は変更・コミット対象に含めません。

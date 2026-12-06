@@ -5,6 +5,7 @@ import { SidebarNavigation } from './SidebarNavigation'
 import { CategoryNavigation } from './CategoryNavigation'
 import { Icon } from './Icon'
 import { SiteLink } from '../pages/SiteLink'
+import { LogoAttribution } from './LogoAttribution'
 
 export function Sidebar({ categories, active, collapsed, disabled, dragDisabled, onSelect, onAddCategory, onEditCategory, onDeleteCategory, onMoveCategory, frequentCount, recentCount, account }: { categories: LinkCategory[]; active: NavigationView; collapsed: boolean; disabled: boolean; dragDisabled: boolean; onSelect: (view: NavigationView) => void; onAddCategory: () => void; onEditCategory: (category: LinkCategory) => void; onDeleteCategory: (category: LinkCategory) => void; onMoveCategory: (category: LinkCategory) => void; frequentCount: number; recentCount: number; account?: ReactNode }) {
   const total = categories.reduce((sum, category) => sum + category.links.length, 0)
@@ -16,6 +17,6 @@ export function Sidebar({ categories, active, collapsed, disabled, dragDisabled,
       <nav aria-label="カテゴリー"><ul className="space-y-1">{categories.map((category, index) => <CategoryNavigation key={category.id} category={category} index={index} active={active.kind === 'category' && active.id === category.id} collapsed={collapsed} disabled={disabled} dragDisabled={dragDisabled} onSelect={() => onSelect({ kind: 'category', id: category.id })} onEdit={() => onEditCategory(category)} onDelete={() => onDeleteCategory(category)} onMove={() => onMoveCategory(category)} />)}</ul></nav>
       <button id={collapsed ? 'add-category' : undefined} className={`nav-button mt-2 ${collapsed ? 'justify-center px-0' : ''}`} disabled={disabled} onClick={onAddCategory} aria-label="カテゴリーを追加" title="カテゴリーを追加"><Icon name="plus" /><span className={collapsed ? 'sr-only' : ''}>カテゴリーを追加</span></button>
     </div>
-    <div className="border-t border-line p-3">{account}<button className={`nav-button opacity-60 ${collapsed ? 'justify-center px-0' : ''}`} aria-disabled="true" aria-label="設定、未実装" title="設定は未実装です"><Icon name="settings" /><span className={collapsed ? 'sr-only' : 'flex-1'}>設定</span>{!collapsed && <span className="text-xs">準備中</span>}</button>{!collapsed && <p className="mt-3 px-3 text-xs leading-5 text-muted">保存先はアカウント欄で確認</p>}</div>
+    <div className="border-t border-line p-3">{account}<button className={`nav-button opacity-60 ${collapsed ? 'justify-center px-0' : ''}`} aria-disabled="true" aria-label="設定、未実装" title="設定は未実装です"><Icon name="settings" /><span className={collapsed ? 'sr-only' : 'flex-1'}>設定</span>{!collapsed && <span className="text-xs">準備中</span>}</button>{!collapsed && <p className="mt-3 px-3 text-xs leading-5 text-muted">保存先はアカウント欄で確認<br /><LogoAttribution /></p>}</div>
   </div>
 }

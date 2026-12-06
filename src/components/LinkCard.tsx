@@ -3,7 +3,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import type { DashboardLink } from '../types/link'
 import { getSafeExternalUrl } from '../utils/safeUrl'
 import { Icon } from './Icon'
-import { Favicon } from './Favicon'
+import { BrandLogo } from './BrandLogo'
 import { Dialog } from './Dialog'
 import { shouldRecordActivation } from '../utils/linkUsage'
 
@@ -16,7 +16,7 @@ function LinkCover({ link, expanded = false }: { link: DashboardLink; expanded?:
   return <div aria-hidden="true" className={`link-cover ${expanded ? 'detail-cover' : 'tile-cover'} ${Object.hasOwn(tones, link.id) ? tones[link.id] : 'bg-surface text-muted'}`}>
     <span className="absolute -top-8 -right-5 size-40 rounded-full border border-current opacity-[0.08]" />
     <span className="absolute -bottom-16 -left-5 size-52 rounded-full border-[24px] border-current opacity-[0.05]" />
-    <span className="relative flex size-12 items-center justify-center rounded-control bg-canvas/90 shadow-soft"><Favicon name={link.id} dataUrl={link.faviconDataUrl} /></span>
+    <span className="relative flex size-12 items-center justify-center rounded-control bg-canvas/90 shadow-soft"><BrandLogo url={link.url} /></span>
   </div>
 }
 

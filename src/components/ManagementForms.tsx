@@ -5,7 +5,7 @@ import { createId } from '../utils/createId'
 import { MetadataController } from '../utils/MetadataController'
 import { duplicateLink } from '../utils/urlMetadata'
 import type { MetadataFetcher } from '../utils/urlMetadata'
-import { Favicon } from './Favicon'
+import { BrandLogo } from './BrandLogo'
 
 export function LinkForm({ categories, link, categoryId, onSave, onCancel, fetchMetadata }: { categories: LinkCategory[]; link?: DashboardLink; categoryId?: string; onSave: (link: LinkDraft, categoryId: string) => boolean | Promise<boolean>; onCancel: () => void; fetchMetadata?: MetadataFetcher }) {
   const id = useId()
@@ -24,12 +24,12 @@ export function LinkForm({ categories, link, categoryId, onSave, onCancel, fetch
     if (!name || !url || url.length > 2048 || !categories.some(category => category.id === selected)) { setError('サイト名・カテゴリーを指定し、認証情報を含まないHTTP・HTTPSのURLを入力してください。URLは正規化後も2,048文字以内にしてください。'); return }
     if (duplicate && !allowDuplicate) { setError('同じURLが登録済みです。重複して保存する場合は確認欄を選択してください。'); return }
     controller.dispose()
-    await onSave({ id: link?.id ?? createId(), name, url, description: String(form.get('description')).trim(), faviconDataUrl: metadata.faviconDataUrl }, selected)
+    await onSave({ id: link?.id ?? createId(), name, url, description: String(form.get('description')).trim() }, selected)
   }} className="space-y-4">
     <div><label htmlFor={`${id}-url`}>URL（必須）</label><input autoFocus id={`${id}-url`} name="url" type="url" required maxLength={2048} value={metadata.url} onChange={event => { setAllowDuplicate(false); setError(''); controller.setUrl(event.target.value) }} onBlur={controller.flush} placeholder="https://example.com/" aria-describedby={`${id}-hint ${id}-metadata`} className="form-input" /><p id={`${id}-hint`} className="mt-1 text-xs leading-6 text-muted">HTTP・HTTPSのみ。認証情報を含むURLは使用できません。{fetchMetadata ? '入力完了後に外部サイトの公開情報を取得します。' : '自動取得はログイン後に利用できます。手動登録も可能です。'}</p></div>
     <div id={`${id}-metadata`} className="rounded-card border border-line bg-sidebar p-4" aria-busy={metadata.phase === 'loading'}>
-      <p role="status" className="text-xs leading-6 text-muted">{metadata.phase === 'loading' ? 'サイト情報を取得中… 手動入力・保存もできます。' : metadata.phase === 'waiting' ? '入力完了後にサイト情報を取得します。' : metadata.message || (!fetchMetadata ? '端末内モード：サイト名と説明を入力してください。' : 'URLからサイト名・説明・アイコンを取得します。')}</p>
-      {metadata.name && <div className="mt-3 flex min-w-0 items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-canvas"><Favicon name="link" dataUrl={metadata.faviconDataUrl} /></span><div className="min-w-0"><p className="break-words text-sm font-semibold">{metadata.name}</p>{metadata.description && <p className="mt-1 break-words text-xs leading-6 text-muted">{metadata.description}</p>}</div></div>}
+      <p role="status" className="text-xs leading-6 text-muted">{metadata.phase === 'loading' ? 'サイト情報を取得中… 手動入力・保存もできます。' : metadata.phase === 'waiting' ? '入力完了後にサイト情報を取得します。' : metadata.message || (!fetchMetadata ? '端末内モード：サイト名と説明を入力してください。' : 'URLからサイト名・説明を取得します。ロゴはLogo.devから表示します。')}</p>
+      {metadata.name && <div className="mt-3 flex min-w-0 items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-canvas"><BrandLogo url={metadata.url} delay={600} /></span><div className="min-w-0"><p className="break-words text-sm font-semibold">{metadata.name}</p>{metadata.description && <p className="mt-1 break-words text-xs leading-6 text-muted">{metadata.description}</p>}</div></div>}
     </div>
     {duplicate && <div className="rounded-control border border-control-border p-3"><p role="status" className="break-words text-sm leading-7">同じURLの「{duplicate.name}」が登録済みです。</p><label className="mt-2 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={allowDuplicate} onChange={event => setAllowDuplicate(event.target.checked)} />確認して重複登録する</label></div>}
     <div><label htmlFor={`${id}-name`}>サイト名（必須）</label><input id={`${id}-name`} name="name" required maxLength={100} value={metadata.name} onChange={event => controller.edit('name', event.target.value)} className="form-input" /></div>

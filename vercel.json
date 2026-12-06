@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "trailingSlash": false,
-  "functions": { "api/url-metadata.ts": { "maxDuration": 15 } },
+  "functions": { "api/url-metadata.ts": { "maxDuration": 15 }, "api/logo-domain.ts": { "maxDuration": 5 } },
   "rewrites": [
     { "source": "/login", "destination": "/index.html" },
     { "source": "/dashboard", "destination": "/index.html" }
