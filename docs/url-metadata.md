@@ -17,7 +17,7 @@
 | `src/utils/favicon.ts` / `components/Favicon.tsx` | 小さなラスターdata URL検証、カード/プレビュー表示、描画失敗時の汎用アイコン |
 | `ManagementForms` / `App` | URL先頭の共通フォーム、取得状態と編集、カテゴリー、重複確認 |
 | `types/link` / `dashboardActions` / `dashboardStorage` | optionalなFavicon、既存履歴と保存形式の維持 |
-| `vite.config.ts` / `tsconfig.node.json` / `vercel.json` | 同じAPIのローカル提供、サーバー型検査、Function最大15秒 |
+| `vite.config.ts` / `tsconfig*.json` / `vercel.json` | 同じAPIのローカル提供、サーバー型検査、Vercel向けroot設定、Function最大15秒 |
 | `tests/metadata.test.mjs` / `tests/database.mjs` | API・SSRF・入力競合・移行/同期互換・共有制限の検証 |
 
 既存の `safeUrl.ts` をフォーム・重複判定で再利用します。ブラウザー向けの安全なリンク判定と、非公開ネットワークを拒否するサーバー側判定は役割が違うため後者だけを追加しています。
@@ -62,6 +62,8 @@ SSRF保護はアプリ内で行いますが、一般インターネット取得�
 ## 開発・運用コスト
 
 `npm run dev` で `/api/url-metadata` も同じhandlerを動かします。既存 `.env.local` の `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` を再利用し、実値はGit/チャットに出しません。ローカルAPIも同じSupabaseを参照するため、実ユーザーで取得すると承認・適用後は本番クォータを消費します。破壊的テストや本番リンク更新はしないでください。`vite preview` は静的配信だけで、このローカルAPIは提供しません。
+
+VercelのFunctionコンパイルはProject Referencesを利用しないため、rootのtsconfigにもNode型・NodeNext・rewriteRelativeImportExtensionsを明示しています。ブラウザー用tsconfig.app.jsonは独立したまま維持します。初回PreviewではREADYでもFunction側の型エラーがログに出たため修正しました。
 
 追加パッケージはサーバー専用 `ipaddr.js@2.5.0` と `htmlparser2@12.0.0`（正確なバージョン固定、間接依存を含め8追加）。既存依存バージョンは更新しません。ブラウザーへIP/HTMLパーサーをバンドルしません。
 
