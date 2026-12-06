@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-const vite = await createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'})
+const vite = await createServer({ cacheDir: `node_modules/.vite-tests-${process.pid}`,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'})
 after(()=>vite.close())
 const { LandingPage } = await vite.ssrLoadModule('/src/pages/LandingPage.tsx')
 const { default: LoginPage } = await vite.ssrLoadModule('/src/pages/LoginPage.tsx')
@@ -88,7 +88,7 @@ test('SPA rewrites preserve assets and mark private routes noindex; LP metadata 
 })
 
 test('development server starts and serves direct LP/login/dashboard URLs on reload',async()=>{
-  const server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false,ws:false},appType:'spa'})
+  const server=await createServer({ cacheDir: `node_modules/.vite-tests-${process.pid}`,server:{host:'127.0.0.1',port:0,hmr:false,ws:false},appType:'spa'})
   try {
     await server.listen()
     const {port}=server.httpServer.address()

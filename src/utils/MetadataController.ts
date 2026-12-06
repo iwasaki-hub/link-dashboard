@@ -3,7 +3,7 @@ import { getSafeExternalUrl } from './safeUrl'
 import type { MetadataFetcher } from './urlMetadata'
 
 export interface MetadataFormState {
-  url: string; name: string; description: string; faviconDataUrl?: string
+  url: string; name: string; description: string
   phase: 'idle' | 'waiting' | 'loading' | 'success' | 'fallback' | 'error' | 'manual'; message: string
 }
 export class MetadataController {
@@ -15,7 +15,7 @@ export class MetadataController {
   private sequence = 0
   private fetcher: MetadataFetcher | undefined
   constructor(link?: DashboardLink, fetcher?: MetadataFetcher) {
-    this.state = { url: link?.url ?? '', name: link?.name ?? '', description: link?.description ?? '', faviconDataUrl: link?.faviconDataUrl, phase: 'idle', message: '' }
+    this.state = { url: link?.url ?? '', name: link?.name ?? '', description: link?.description ?? '', phase: 'idle', message: '' }
     this.touched = { name: Boolean(link?.name), description: Boolean(link?.description) }
     this.fetcher = fetcher
   }
@@ -27,7 +27,7 @@ export class MetadataController {
   setUrl(url: string) {
     this.dispose()
     const safe = getSafeExternalUrl(url.trim())
-    this.update({ url, faviconDataUrl: undefined, ...(!this.touched.name ? { name: safe ? new URL(safe).hostname.slice(0,100) : '' } : {}), ...(!this.touched.description ? { description: '' } : {}), phase: safe ? this.fetcher ? 'waiting' : 'manual' : 'idle', message: '' })
+    this.update({ url, ...(!this.touched.name ? { name: safe ? new URL(safe).hostname.slice(0,100) : '' } : {}), ...(!this.touched.description ? { description: '' } : {}), phase: safe ? this.fetcher ? 'waiting' : 'manual' : 'idle', message: '' })
     if (safe && this.fetcher) this.timer = setTimeout(() => this.load(safe), 600)
   }
   flush = () => {
@@ -44,7 +44,7 @@ export class MetadataController {
     try {
       const metadata = await this.fetcher!(url, abort.signal)
       if (sequence !== this.sequence || abort.signal.aborted) return
-      this.update({ ...(!this.touched.name ? { name: metadata.name } : {}), ...(!this.touched.description ? { description: metadata.description } : {}), faviconDataUrl: metadata.faviconDataUrl, phase: metadata.fallback ? 'fallback' : 'success', message: metadata.fallback ? '情報を取得できないため、ドメイン名を使用しました。自由に修正できます。' : 'サイト情報を取得しました。内容は自由に修正できます。' })
+      this.update({ ...(!this.touched.name ? { name: metadata.name } : {}), ...(!this.touched.description ? { description: metadata.description } : {}), phase: metadata.fallback ? 'fallback' : 'success', message: metadata.fallback ? '情報を取得できないため、ドメイン名を使用しました。自由に修正できます。' : 'サイト情報を取得しました。内容は自由に修正できます。' })
     } catch (cause) {
       if (sequence !== this.sequence || abort.signal.aborted) return
       this.update({ phase: 'error', message: cause instanceof Error ? cause.message : '取得できませんでした。手動で登録できます。' })

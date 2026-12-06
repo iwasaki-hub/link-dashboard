@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
+const vite = await createServer({ cacheDir: `node_modules/.vite-tests-${process.pid}`, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
 after(() => vite.close())
 const { CloudWorkspace } = await vite.ssrLoadModule('/src/cloud/CloudWorkspace.ts')
 const { AccountButton, AccountDialog } = await vite.ssrLoadModule('/src/components/AccountPanel.tsx')

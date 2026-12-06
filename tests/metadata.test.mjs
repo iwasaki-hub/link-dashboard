@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 import { Readable } from 'node:stream'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-const vite=await createServer({server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'})
+const vite=await createServer({ cacheDir: `node_modules/.vite-tests-${process.pid}`,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'})
 after(()=>vite.close())
 const { publicIp, publicUrl, resolvePublic, fetchPublic }=await vite.ssrLoadModule('/server/metadata/safeFetch.ts')
 const { parseMetadata, collectMetadata }=await vite.ssrLoadModule('/server/metadata/extract.ts')
@@ -52,20 +52,17 @@ test('fetch caps redirects, bytes, status and DNS timeout; successful resource k
 
 test('HTML parser prefers OG metadata, decodes entities and never executes scripts or base URLs',()=>{
  const value=parseMetadata('<base href="http://127.0.0.1"><title>Title &amp; notes</title><script>throw Error("execute")</script><meta name="description" content="plain"><meta property="og:title" content="OG &amp; title"><meta property="og:description" content="Description"><link href="/icon.png" rel="shortcut icon">',new URL('https://example.com/folder/'))
- assert.equal(value.name,'OG & title');assert.equal(value.description,'Description');assert.deepEqual(value.icons,['https://example.com/icon.png'])
+ assert.equal(value.name,'OG & title');assert.equal(value.description,'Description');assert.equal(value.icons,undefined)
  assert.equal(parseMetadata('<title>Title</title>',new URL('https://example.com')).name,'Title')
  assert.equal(parseMetadata('',new URL('https://example.com')).name,'example.com')
 })
 
-test('favicon uses the same bounded fetch, accepts only raster and falls back without failing metadata',async()=>{
+test('metadata fetch never requests favicon declarations or fallback paths; legacy data validation remains',async()=>{
  const calls=[]
- const fetcher=async(url,maxBytes)=>{calls.push([url,maxBytes]);return url.endsWith('icon.png')?{url:new URL(url),body:Buffer.from(png.split(',')[1],'base64'),contentType:'image/png'}:{url:new URL(url),body:Buffer.from('<title>Example</title><link rel="icon" href="/icon.png">'),contentType:'text/html;charset=UTF-8'}}
- const result=await collectMetadata('https://example.com/',signal(),fetcher)
- assert.equal(result.faviconDataUrl,png);assert.equal(calls[1][1],16384)
- const fallback=await collectMetadata('https://example.com/',signal(),async(url)=>{if(url.endsWith('.ico'))throw Error('404');return {url:new URL(url),body:Buffer.from('<title>Example</title>'),contentType:'text/html'}})
- assert.equal(fallback.name,'Example');assert.equal(fallback.faviconDataUrl,undefined)
- for(const value of ['https://example.com/icon.png','data:image/svg+xml;base64,PHN2Zz4=','data:image/png;base64,PHN2Zz48L3N2Zz4=','data:image/x-icon;base64,AAAA']) assert.equal(validFavicon(value),false)
+ const result=await collectMetadata('https://example.com/',signal(),async(url,maxBytes)=>{calls.push([url,maxBytes]);return {url:new URL(url),body:Buffer.from('<title>Example</title><link rel="icon" href="/icon.png">'),contentType:'text/html;charset=UTF-8'}})
+ assert.equal(result.name,'Example');assert.equal(result.faviconDataUrl,undefined);assert.equal(calls.length,1);assert.equal(calls[0][0],'https://example.com/')
  assert.equal(validFavicon(png),true)
+ for(const value of ['https://example.com/icon.png','data:image/svg+xml;base64,PHN2Zz4=']) assert.equal(validFavicon(value),false)
 })
 
 const token='a'.repeat(30)+'.'+'b'.repeat(30)+'.'+'c'.repeat(30)
@@ -110,7 +107,7 @@ test('server SDK validates tokens with Supabase Auth and rejects invalid or anon
 })
 
 test('local Vite API returns JSON auth errors rather than the SPA shell',async()=>{
- const server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false,ws:false},appType:'spa'})
+ const server=await createServer({ cacheDir: `node_modules/.vite-tests-${process.pid}`,server:{host:'127.0.0.1',port:0,hmr:false,ws:false},appType:'spa'})
  try {
   await server.listen();const {port}=server.httpServer.address()
   const response=await fetch(`http://127.0.0.1:${port}/api/url-metadata`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:'https://example.com/'})})
@@ -129,7 +126,7 @@ test('debounce sends only the final URL; abort/sequence guards reject stale resu
  requests[0].resolve({name:'Old title',description:'Old description',faviconDataUrl:png});await turn()
  assert.equal(controller.getSnapshot().faviconDataUrl,undefined)
  requests[1].resolve({name:'New title',description:'New description',faviconDataUrl:png});await turn()
- assert.equal(controller.getSnapshot().name,'My title');assert.equal(controller.getSnapshot().description,'My description');assert.equal(controller.getSnapshot().faviconDataUrl,png)
+ assert.equal(controller.getSnapshot().name,'My title');assert.equal(controller.getSnapshot().description,'My description');assert.equal(controller.getSnapshot().faviconDataUrl,undefined)
  controller.dispose()
 })
 
@@ -151,7 +148,9 @@ test('duplicate warnings normalize URL/fragment and exclude the edited link; fav
  const next=upsertLink(data,{...original,faviconDataUrl:png},data.categories[0].id)
  let raw=null;saveDashboard({getItem:()=>raw,setItem:(_key,value)=>{raw=value}},next,null)
  assert.equal(loadDashboard({getItem:()=>raw}).data.categories[0].links[0].faviconDataUrl,png)
- const html=renderToStaticMarkup(createElement(LinkCard,{link:next.categories[0].links[0]}));assert.ok(html.includes('src="data:image/png;base64,'));assert.ok(!html.includes('src="https://'))
+ const edited=upsertLink(next,{id:original.id,name:original.name,url:'https://changed.example/',description:original.description},data.categories[0].id)
+ assert.equal(edited.categories[0].links[0].faviconDataUrl,png)
+ const html=renderToStaticMarkup(createElement(LinkCard,{link:next.categories[0].links[0]}));assert.ok(!html.includes('src="data:image/png;base64,'));assert.ok(!html.includes('src="https://'))
  const form=renderToStaticMarkup(createElement(LinkForm,{categories:data.categories,onSave:()=>true,onCancel:()=>{}}))
  assert.ok(form.indexOf('name="url"')<form.indexOf('name="name"'));assert.ok(form.includes('role="status"'))
 })
